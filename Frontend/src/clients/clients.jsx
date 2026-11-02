@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
-import { clientFromDb, clientToDb } from './dbMappers';
-import './Clients.css';
+import { supabase } from '../../supabaseClient';
+import { clientFromDb, clientToDb } from '../dbMappers';
+import './clients.css';
 
 const emptyClient = {
   name: '',

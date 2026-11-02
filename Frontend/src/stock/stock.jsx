@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
-import { stockFromDb, stockToDb } from './dbMappers';
+import { supabase } from '../../supabaseClient';
+import { stockFromDb, stockToDb } from '../dbMappers';
 import './stock.css';
 
 const emptyStock = {

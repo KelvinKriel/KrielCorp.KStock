@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
-import './Invoices.css';
+import { supabase } from '../../supabaseClient';
+import './invoices.css';
 
 const emptyInvoice = {
   invoiceId: '',

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
+import { supabase } from '../../supabaseClient';
 import './settings.css';
 
 // Tables that hold this user's data (account is never exported, imported or wiped)

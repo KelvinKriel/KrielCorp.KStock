@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
-import './Dashboard.css';
+import { supabase } from '../../supabaseClient';
+import './dashboard.css';
 
 // ---------------------------------------------------------------- helpers
 // Everything on this page is calculated from the user's real rows. Nothing is hardcoded.

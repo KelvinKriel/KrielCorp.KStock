@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
-import './Signin.css';
+import { supabase } from '../../supabaseClient';
+import './signin.css';
 
 function Signin({ onSigninSuccess, setAccountEmail }) {
   const [isSignUp, setIsSignUp] = useState(false);

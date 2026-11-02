@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../supabaseClient'; // Adjust path if needed
-import Signin from './signin';
-import Account from './account';
-import Dashboard from './dashboard';
-import Stock from './stock';
-import Clients from './clients';
-import Invoices from './invoices';
-import Email from './email';
-import Settings from './settings';
+import Signin from './signin/signin';
+import Account from './account/account';
+import Dashboard from './dashboard/dashboard';
+import Stock from './stock/stock';
+import Clients from './clients/clients';
+import Invoices from './invoices/invoices';
+import Email from './email/email';
+import Settings from './settings/settings';
 import { clientFromDb } from './dbMappers';
 import './KStock.css';
-// Copy StockAppLogo.jpg into this folder (src). Absolute C:\ paths do not work in the browser build.
-import logoImage from './StockAppLogo.jpg';
+const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
 
 function KStock() {
   // ALL hooks live at the top, before any early return
