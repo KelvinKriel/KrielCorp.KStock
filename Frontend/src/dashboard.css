@@ -1,0 +1,142 @@
+/* Dashboard Module Styling */
+
+.frame h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: #94a3b8;
+  margin-bottom: 24px;
+}
+
+/* Dashboard Grid Layout */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* Widget Card */
+.widget-card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.widget-card:hover {
+  border-color: #475569;
+  transform: translateY(-2px);
+}
+
+.widget-card h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 12px;
+}
+
+.stat-sub {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.chart-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Progress Bar Container */
+.progress-bar-container {
+  width: 100%;
+  height: 8px;
+  background-color: #0f172a;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #3b82f6;
+  border-radius: 4px;
+}
+
+/* Recharts Wrapper Styling */
+.recharts-wrapper {
+  margin-top: 8px;
+  width: 100%;
+}
+
+/* Clients Status Card Span & Scroll Area */
+.clients-status-card {
+  grid-column: span 1;
+}
+
+@media (min-width: 900px) {
+  .clients-status-card {
+    grid-column: span 2;
+  }
+}
+
+.clients-scroll-frame {
+  max-height: 160px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+  margin-top: 8px;
+}
+
+.clients-row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #0f172a;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+}
+
+.clients-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f8fafc;
+}
+
+/* Status Badges */
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.badge.active {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.badge.inactive {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
