@@ -11,7 +11,8 @@ const emptyInvoice = {
   invoiceDate: '',
   dueDate: '',
   items: [],
-  status: 'Pending'
+  status: 'pending',
+  receiveStatus: 'pending'
 };
 
 const getItemQuantity = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
@@ -29,6 +30,7 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [editingInvoiceId, setEditingInvoiceId] = useState(null);
 
   useEffect(() => {
     const loadStock = async () => {
@@ -178,36 +180,93 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
 
     setSaving(true);
     try {
-      const { data, error } = await supabase
-        .from('invoices')
-        .insert([
-          {
-            invoice_id: newInvoice.invoiceId,
-            company_name: newInvoice.companyName,
-            company_id: newInvoice.companyId,
-            client_name: newInvoice.clientName,
-            client_id: newInvoice.clientId,
-            invoice_date: newInvoice.invoiceDate,
-            due_date: newInvoice.dueDate,
-            total_amount: calculateTotal(newInvoice.items),
-            total: getNumericTotal(newInvoice.items),
-            status: newInvoice.status || 'Pending',
-            items: newInvoice.items
-          }
-        ])
-        .select()
-        .single();
+      const invoiceData = {
+        invoice_id: newInvoice.invoiceId,
+        company_name: newInvoice.companyName,
+        company_id: newInvoice.companyId,
+        client_name: newInvoice.clientName,
+        client_id: newInvoice.clientId,
+        invoice_date: newInvoice.invoiceDate,
+        due_date: newInvoice.dueDate,
+        total_amount: calculateTotal(newInvoice.items),
+        total: getNumericTotal(newInvoice.items),
+        status: newInvoice.status,
+        receive_status: newInvoice.receiveStatus,
+        items: newInvoice.items
+      };
+      const query = editingInvoiceId
+        ? supabase.from('invoices').update(invoiceData).eq('id', editingInvoiceId)
+        : supabase.from('invoices').insert([invoiceData]);
+      const { data, error } = await query.select().single();
       if (error) throw error;
 
-      setInvoices([...invoices, data]);
+      if (editingInvoiceId) {
+        setInvoices(invoices.map((invoice) => invoice.id === editingInvoiceId ? data : invoice));
+        setSelectedInvoice((current) => current?.id === editingInvoiceId ? data : current);
+      } else {
+        setInvoices([...invoices, data]);
+      }
+      setEditingInvoiceId(null);
       setNewInvoice(emptyInvoice);
-      alert('Invoice generated and saved successfully!');
+      alert(editingInvoiceId ? 'Invoice updated successfully!' : 'Invoice generated and saved successfully!');
     } catch (error) {
       console.error('Error saving invoice:', error);
-      alert('Failed to save invoice: ' + error.message);
+      alert(`Failed to ${editingInvoiceId ? 'update' : 'save'} invoice: ` + error.message);
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleEditInvoice = (invoice) => {
+    if (!invoice.id) {
+      alert('This invoice cannot be edited because it has no database ID.');
+      return;
+    }
+
+    setNewInvoice({
+      invoiceId: invoice.invoice_id || '',
+      companyName: invoice.company_name || '',
+      companyId: invoice.company_id || '',
+      clientName: invoice.client_name || '',
+      clientId: invoice.client_id || '',
+      invoiceDate: invoice.invoice_date || '',
+      dueDate: invoice.due_date || '',
+      items: Array.isArray(invoice.items) ? invoice.items : [],
+      status: (invoice.status || 'pending').toLowerCase(),
+      receiveStatus: (invoice.receive_status || 'pending').toLowerCase()
+    });
+    setEditingInvoiceId(invoice.id);
+    setSelectedInvoice(null);
+    resetItemEntry();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteInvoice = async (invoice) => {
+    if (!window.confirm(`Delete invoice "${invoice.invoice_id}"?`)) return;
+    if (!invoice.id) {
+      alert('This invoice cannot be deleted because it has no database ID.');
+      return;
+    }
+
+    const { error } = await supabase.from('invoices').delete().eq('id', invoice.id);
+    if (error) {
+      console.error('Error deleting invoice:', error);
+      alert('Failed to delete invoice: ' + error.message);
+      return;
+    }
+
+    setInvoices(invoices.filter((item) => item.id !== invoice.id));
+    setSelectedInvoice((current) => current?.id === invoice.id ? null : current);
+    if (editingInvoiceId === invoice.id) {
+      setEditingInvoiceId(null);
+      setNewInvoice(emptyInvoice);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingInvoiceId(null);
+    setNewInvoice(emptyInvoice);
+    resetItemEntry();
   };
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
@@ -220,7 +279,8 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
       invoice.client_id,
       invoice.invoice_date,
       invoice.due_date,
-      invoice.status
+      invoice.status,
+      invoice.receive_status
     ].some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
   );
 
@@ -234,7 +294,7 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
       <p className="subtitle">Create and track billing, payments, company details, and stock-linked line items.</p>
 
       <form className="invoice-insert-form" onSubmit={handleAddInvoice}>
-        <h3>➕ Create New Invoice</h3>
+        <h3>{editingInvoiceId ? '✏️ Edit Invoice' : '➕ Create New Invoice'}</h3>
 
         <div className="form-grid-expanded">
           <input type="text" name="invoiceId" placeholder="Invoice ID" value={newInvoice.invoiceId} onChange={handleInputChange} required />
@@ -261,6 +321,17 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
             onChange={handleInputChange}
             required
           />
+          <select name="status" value={newInvoice.status} onChange={handleInputChange} required>
+            <option value="unpaid">Unpaid</option>
+            <option value="pending">Pending</option>
+            <option value="paid">Paid</option>
+          </select>
+          <select name="receiveStatus" value={newInvoice.receiveStatus} onChange={handleInputChange} required>
+            <option value="pending">Receive: Pending</option>
+            <option value="on-way">On-way</option>
+            <option value="received">Received</option>
+            <option value="returned">Returned</option>
+          </select>
           <input
             type={newInvoice.dueDate ? 'date' : 'text'}
             name="dueDate"
@@ -323,8 +394,13 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
         </div>
 
         <button type="submit" className="primary-btn add-row-btn" disabled={saving}>
-          {saving ? 'Saving...' : '+ Generate Full Invoice'}
+          {saving ? 'Saving...' : editingInvoiceId ? 'Save Changes' : '+ Generate Full Invoice'}
         </button>
+        {editingInvoiceId && (
+          <button type="button" className="secondary-btn invoice-cancel-edit" onClick={handleCancelEdit} disabled={saving}>
+            Cancel Edit
+          </button>
+        )}
       </form>
 
       <input
@@ -343,13 +419,15 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
               <th>Client (Name & ID)</th>
               <th>Invoice Date</th>
               <th>Due Date</th>
-              <th>Status</th>
+              <th>Payment Status</th>
+              <th>Receive Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {filteredInvoices.length === 0 ? (
               <tr>
-                <td colSpan="5" className="empty-table">
+                <td colSpan="7" className="empty-table">
                   {invoices.length === 0 ? 'No invoices generated.' : 'No invoices match your search.'}
                 </td>
               </tr>
@@ -365,6 +443,15 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
                   <td>{inv.due_date}</td>
                   <td>
                     <span className={`badge ${(inv.status || 'pending').toLowerCase()}`}>{inv.status}</span>
+                  </td>
+                  <td>
+                    <span className={`badge ${(inv.receive_status || 'pending').toLowerCase()}`}>
+                      {(inv.receive_status || 'pending').replace('-', ' ')}
+                    </span>
+                  </td>
+                  <td className="invoice-actions-cell" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="action-btn" onClick={() => handleEditInvoice(inv)}>Edit</button>
+                    <button type="button" className="action-btn delete" onClick={() => handleDeleteInvoice(inv)}>Delete</button>
                   </td>
                 </tr>
               ))
@@ -421,7 +508,18 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
               <div className="pdf-dates">
                 <p><strong>Invoice Date:</strong> {selectedInvoice.invoice_date}</p>
                 <p><strong>Due Date:</strong> {selectedInvoice.due_date}</p>
-                <p><strong>Status:</strong> <span className={`badge ${(selectedInvoice.status || '').toLowerCase()}`}>{selectedInvoice.status}</span></p>
+                <p>
+                  <strong>Payment Status:</strong>{' '}
+                  <span className={`badge ${(selectedInvoice.status || 'pending').toLowerCase()}`}>
+                    {selectedInvoice.status || 'pending'}
+                  </span>
+                </p>
+                <p>
+                  <strong>Receive Status:</strong>{' '}
+                  <span className={`badge ${(selectedInvoice.receive_status || 'pending').toLowerCase()}`}>
+                    {(selectedInvoice.receive_status || 'pending').replace('-', ' ')}
+                  </span>
+                </p>
               </div>
             </div>
 

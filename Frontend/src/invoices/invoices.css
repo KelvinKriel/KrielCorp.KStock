@@ -185,6 +185,11 @@
   margin-top: 8px;
 }
 
+.invoice-cancel-edit {
+  width: 100%;
+  margin-top: 8px;
+}
+
 /* Table Container & Layout */
 .table-container {
   width: 100%;
@@ -214,6 +219,34 @@
   padding: 14px 16px;
   color: #f8fafc;
   border-bottom: 1px solid #334155;
+}
+
+.invoice-actions-cell {
+  white-space: nowrap;
+}
+
+.invoice-actions-cell .action-btn {
+  margin-right: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background-color: #334155;
+  color: #f8fafc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.invoice-actions-cell .action-btn:hover {
+  background-color: #475569;
+}
+
+.invoice-actions-cell .action-btn.delete {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.invoice-actions-cell .action-btn.delete:hover {
+  background-color: rgba(239, 68, 68, 0.3);
 }
 
 .clickable-row {
@@ -270,12 +303,22 @@
   color: #34d399;
 }
 
-.badge.pending {
-  background-color: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
+.badge.received {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
 }
 
-.badge.overdue, .badge.inactive {
+.badge.pending {
+  background-color: rgba(234, 179, 8, 0.2);
+  color: #facc15;
+}
+
+.badge.on-way {
+  background-color: rgba(249, 115, 22, 0.2);
+  color: #fb923c;
+}
+
+.badge.unpaid, .badge.returned, .badge.overdue, .badge.inactive {
   background-color: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
 }
