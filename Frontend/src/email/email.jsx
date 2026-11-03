@@ -13,6 +13,9 @@ function Email({ accountEmail, draftRecipient }) {
   });
   const [sentEmail, setSentEmail] = useState([]);
   const [sending, setSending] = useState(false);
+  const [recipientSearch, setRecipientSearch] = useState('');
+  const [senderSearch, setSenderSearch] = useState('');
+  const [selectedEmail, setSelectedEmail] = useState(null);
 
   useEffect(() => {
     if (draftRecipient) setEmailData((prev) => ({ ...prev, recipient: draftRecipient }));
@@ -62,6 +65,11 @@ function Email({ accountEmail, draftRecipient }) {
     const { name, value } = e.target;
     setEmailData({ ...emailData, [name]: value });
   };
+
+  const filteredEmails = sentEmail.filter((item) =>
+    String(item.recipient || '').toLowerCase().includes(recipientSearch.trim().toLowerCase()) &&
+    String(item.sender || '').toLowerCase().includes(senderSearch.trim().toLowerCase())
+  );
 
   const handleSendEmail = async (e) => {
     e.preventDefault();
@@ -159,6 +167,22 @@ function Email({ accountEmail, draftRecipient }) {
 
         <div className="email-history-section" style={{ marginTop: '30px' }}>
           <h4>Sent Emails History Log</h4>
+          <div className="email-search-fields">
+            <input
+              type="search"
+              aria-label="Search by receiver email"
+              placeholder="Search receiver email..."
+              value={recipientSearch}
+              onChange={(e) => setRecipientSearch(e.target.value)}
+            />
+            <input
+              type="search"
+              aria-label="Search by sender email"
+              placeholder="Search sender email..."
+              value={senderSearch}
+              onChange={(e) => setSenderSearch(e.target.value)}
+            />
+          </div>
           <div className="table-container scrollable-table-container" style={{ maxHeight: '250px', overflowY: 'auto' }}>
             <table className="data-table">
               <thead>
@@ -171,15 +195,21 @@ function Email({ accountEmail, draftRecipient }) {
                 </tr>
               </thead>
               <tbody>
-                {sentEmail.length === 0 ? (
+                {filteredEmails.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="empty-table">No emails sent yet.</td>
+                    <td colSpan="5" className="empty-table">
+                      {sentEmail.length === 0 ? 'No emails sent yet.' : 'No emails match your search.'}
+                    </td>
                   </tr>
                 ) : (
-                  sentEmail.map((item, index) => (
+                  filteredEmails.map((item, index) => (
                     <tr key={item.id || index}>
                       <td>{item.recipient}</td>
-                      <td><strong>{item.subject}</strong></td>
+                      <td>
+                        <button type="button" className="email-log-open-btn" onClick={() => setSelectedEmail(item)}>
+                          {item.subject || '(No subject)'}
+                        </button>
+                      </td>
                       <td>{item.cc || '-'}</td>
                       <td>{item.file ? `📎 ${item.file}` : 'None'}</td>
                       <td>{item.created_at ? new Date(item.created_at).toLocaleString() : 'Just now'}</td>
@@ -190,6 +220,29 @@ function Email({ accountEmail, draftRecipient }) {
             </table>
           </div>
         </div>
+
+        {selectedEmail && (
+          <div className="email-preview-overlay" onClick={() => setSelectedEmail(null)}>
+            <section
+              className="email-preview"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="email-preview-subject"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button type="button" className="email-preview-close" onClick={() => setSelectedEmail(null)} aria-label="Close email">
+                ×
+              </button>
+              <h4 id="email-preview-subject">{selectedEmail.subject || '(No subject)'}</h4>
+              <p><strong>From:</strong> {selectedEmail.sender || '-'}</p>
+              <p><strong>To:</strong> {selectedEmail.recipient || '-'}</p>
+              <p><strong>CC:</strong> {selectedEmail.cc || '-'}</p>
+              <p><strong>Attachment:</strong> {selectedEmail.file || 'None'}</p>
+              <p><strong>Saved:</strong> {selectedEmail.created_at ? new Date(selectedEmail.created_at).toLocaleString() : 'Just now'}</p>
+              <div className="email-preview-message">{selectedEmail.message || '(No message content)'}</div>
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -165,7 +165,7 @@ function KStock() {
             setDraftRecipient={setDraftRecipient}
           />
         )}
-        {activeTab === 'invoices' && <Invoices invoices={invoices} setInvoices={setInvoices} />}
+        {activeTab === 'invoices' && <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} />}
         {activeTab === 'email' && (
           <Email accountEmail={accountEmail} draftRecipient={draftRecipient} />
         )}

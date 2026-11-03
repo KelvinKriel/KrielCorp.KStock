@@ -24,6 +24,7 @@ function Stock() {
   const [newStock, setNewStock] = useState(emptyStock);
   const [editingIndex, setEditingIndex] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const loadStock = async () => {
@@ -42,7 +43,18 @@ function Stock() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setNewStock({ ...newStock, [name]: value });
+    setNewStock((currentStock) => {
+      const updatedStock = { ...currentStock, [name]: value };
+      if (name === 'buyPrice' || name === 'profitPerc') {
+        const buy = toNum(updatedStock.buyPrice);
+        const profitValue = String(updatedStock.profitPerc).trim();
+        if (buy && profitValue) {
+          const profit = toNum(profitValue);
+          updatedStock.sellPrice = `R${round2(buy + (buy * profit) / 100)}`;
+        }
+      }
+      return updatedStock;
+    });
   };
 
   const handleStockSubmit = async (e) => {
@@ -119,6 +131,14 @@ function Stock() {
     }
   };
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredStock = stock.filter((item) =>
+    [item.name, item.id, item.supplier, item.location, item.buyPrice, item.sellPrice, item.profitPerc, item.receiveDate, item.inStock, item.qty]
+      .some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
+  );
+  const supplierOptions = [...new Set(stock.map((item) => item.supplier).filter(Boolean))];
+  const locationOptions = [...new Set(stock.map((item) => item.location).filter(Boolean))];
+
   return (
     <div className="frame">
       <h2>Stock Management</h2>
@@ -128,8 +148,14 @@ function Stock() {
         <div className="form-grid">
           <input type="text" name="name" placeholder="Product Name" value={newStock.name} onChange={handleInputChange} required />
           <input type="text" name="id" placeholder="Product ID" value={newStock.id} onChange={handleInputChange} required />
-          <input type="text" name="supplier" placeholder="Product Supplier" value={newStock.supplier} onChange={handleInputChange} required />
-          <input type="text" name="location" placeholder="Product location" value={newStock.location} onChange={handleInputChange} />
+          <input type="text" name="supplier" list="stock-suppliers" placeholder="Product Supplier" value={newStock.supplier} onChange={handleInputChange} required />
+          <datalist id="stock-suppliers">
+            {supplierOptions.map((supplier) => <option key={supplier} value={supplier} />)}
+          </datalist>
+          <input type="text" name="location" list="stock-locations" placeholder="Product location" value={newStock.location} onChange={handleInputChange} />
+          <datalist id="stock-locations">
+            {locationOptions.map((location) => <option key={location} value={location} />)}
+          </datalist>
           <input type="text" name="buyPrice" placeholder="Buy Price (e.g. 500)" value={newStock.buyPrice} onChange={handleInputChange} required />
           <input type="text" name="sellPrice" placeholder="Sell Price (Optional)" value={newStock.sellPrice} onChange={handleInputChange} />
           <input type="text" name="profitPerc" placeholder="Profit % (e.g. 30)" value={newStock.profitPerc} onChange={handleInputChange} />
@@ -160,6 +186,14 @@ function Stock() {
         </div>
       </form>
 
+      <input
+        className="table-search"
+        type="search"
+        aria-label="Search stock items"
+        placeholder="Search stock by name, ID, supplier, location..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
       <div className="table-container wide-table">
         <table className="data-table">
           <thead>
@@ -178,12 +212,16 @@ function Stock() {
             </tr>
           </thead>
           <tbody>
-            {stock.length === 0 ? (
+            {filteredStock.length === 0 ? (
               <tr>
-                <td colSpan="11" className="empty-table">No items added yet.</td>
+                <td colSpan="11" className="empty-table">
+                  {stock.length === 0 ? 'No items added yet.' : 'No stock items match your search.'}
+                </td>
               </tr>
             ) : (
-              stock.map((item, index) => (
+              filteredStock.map((item) => {
+                const index = stock.indexOf(item);
+                return (
                 <tr key={item.dbId || index}>
                   <td><strong>{item.name}</strong></td>
                   <td>{item.id}</td>
@@ -200,7 +238,8 @@ function Stock() {
                     <button className="action-btn" onClick={() => handleDeleteClick(index)}>Delete</button>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

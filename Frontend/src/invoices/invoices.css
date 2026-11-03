@@ -83,7 +83,8 @@
   margin-bottom: 12px;
 }
 
-.item-input-row input {
+.item-input-row input,
+.item-input-row select {
   flex: 1;
   padding: 10px 14px;
   background-color: #1e293b;
@@ -93,7 +94,12 @@
   font-size: 14px;
 }
 
-.item-input-row input:focus {
+.item-input-row input[type="number"] {
+  flex: 0 0 110px;
+}
+
+.item-input-row input:focus,
+.item-input-row select:focus {
   outline: none;
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
@@ -231,6 +237,24 @@
   font-style: italic;
 }
 
+.table-search {
+  display: block;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  color: #f8fafc;
+  font-size: 14px;
+}
+
+.table-search:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
 /* Status Badges */
 .badge {
   display: inline-block;
@@ -316,6 +340,22 @@
   display: flex;
   gap: 12px;
   justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .item-input-row {
+    flex-wrap: wrap;
+  }
+
+  .item-input-row input,
+  .item-input-row select,
+  .item-input-row button {
+    flex: 1 1 100%;
+  }
+
+  .item-input-row input[type="number"] {
+    flex-basis: 100%;
+  }
 }
 
 /* Printable PDF Invoice Document Modal */

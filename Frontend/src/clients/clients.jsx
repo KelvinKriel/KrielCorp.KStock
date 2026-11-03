@@ -20,6 +20,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
   const [newClient, setNewClient] = useState(emptyClient);
   const [editingIndex, setEditingIndex] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const formatPhoneNumber = (value) => {
     const digits = value.replace(/\D/g, '');
@@ -122,6 +123,12 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
     setActiveTab('email');
   };
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredClients = clients.filter((client) =>
+    [client.name, client.clientId, client.company, client.phone, client.email, client.status, client.budget, client.contract, client.order]
+      .some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
+  );
+
   return (
     <div className="frame">
       <h2>Clients Management</h2>
@@ -162,6 +169,14 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
         </div>
       </form>
 
+      <input
+        className="table-search"
+        type="search"
+        aria-label="Search clients"
+        placeholder="Search clients by name, ID, company, email..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
       <div className="table-container wide-table">
         <table className="data-table">
           <thead>
@@ -179,12 +194,16 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
             </tr>
           </thead>
           <tbody>
-            {clients.length === 0 ? (
+            {filteredClients.length === 0 ? (
               <tr>
-                <td colSpan="10" className="empty-table">No clients added yet. Use the form above to add a row.</td>
+                <td colSpan="10" className="empty-table">
+                  {clients.length === 0 ? 'No clients added yet. Use the form above to add a row.' : 'No clients match your search.'}
+                </td>
               </tr>
             ) : (
-              clients.map((client, index) => (
+              filteredClients.map((client) => {
+                const index = clients.indexOf(client);
+                return (
                 <tr key={client.dbId || index}>
                   <td><strong>{client.name}</strong></td>
                   <td>{client.clientId}</td>
@@ -206,7 +225,8 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
                     <button className="action-btn delete" onClick={() => handleDeleteClick(index)}>Delete</button>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

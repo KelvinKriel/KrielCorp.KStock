@@ -14,17 +14,21 @@ const emptyInvoice = {
   status: 'Pending'
 };
 
+const getItemQuantity = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
+
 // Invoices are loaded once by KStock.jsx (so the dashboard sees them too) and passed in as props
-function Invoices({ invoices, setInvoices }) {
+function Invoices({ invoices, setInvoices, clients = [] }) {
   const [stockList, setStockList] = useState([]);
   const [newInvoice, setNewInvoice] = useState(emptyInvoice);
   const [customInputs, setCustomInputs] = useState({ id: '', name: '', price: '', details: '' });
-  const [currentItemInput, setCurrentItemInput] = useState('');
+  const [selectedStockItem, setSelectedStockItem] = useState('');
+  const [currentItemQty, setCurrentItemQty] = useState('1');
   const [currentOptionalDetails, setCurrentOptionalDetails] = useState('');
   const [showStockWarning, setShowStockWarning] = useState(false);
   const [unmatchedProductQuery, setUnmatchedProductQuery] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const loadStock = async () => {
@@ -49,44 +53,95 @@ function Invoices({ invoices, setInvoices }) {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setNewInvoice({ ...newInvoice, [name]: value });
+    const normalizedValue = value.trim().toLowerCase();
+
+    if (name === 'clientName' || name === 'clientId') {
+      const matchedClient = clients.find((client) => {
+        const clientValue = name === 'clientName' ? client.name : client.clientId;
+        return String(clientValue || '').trim().toLowerCase() === normalizedValue;
+      });
+
+      if (matchedClient) {
+        const companyName = matchedClient.company || '';
+        const companyId = invoices.find(
+          (invoice) => invoice.company_name?.trim().toLowerCase() === companyName.trim().toLowerCase() && invoice.company_id
+        )?.company_id || '';
+        setNewInvoice((current) => ({
+          ...current,
+          clientName: matchedClient.name,
+          clientId: matchedClient.clientId,
+          companyName,
+          companyId
+        }));
+      } else {
+        setNewInvoice((current) => ({
+          ...current,
+          [name]: value,
+          [name === 'clientName' ? 'clientId' : 'clientName']: ''
+        }));
+      }
+      return;
+    }
+
+    if (name === 'companyName') {
+      const companyId = invoices.find(
+        (invoice) => invoice.company_name?.trim().toLowerCase() === normalizedValue && invoice.company_id
+      )?.company_id || '';
+      setNewInvoice((current) => ({ ...current, companyName: value, companyId }));
+      return;
+    }
+
+    setNewInvoice((current) => ({ ...current, [name]: value }));
   };
 
+  const companyOptions = [...new Set([
+    ...clients.map((client) => client.company),
+    ...invoices.map((invoice) => invoice.company_name)
+  ].filter(Boolean))];
+  const clientNameOptions = [...new Set(clients.map((client) => client.name).filter(Boolean))];
+  const clientIdOptions = [...new Set(clients.map((client) => client.clientId).filter(Boolean))];
+
   const calculateTotal = (itemsArray) => {
-    const total = itemsArray.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const total = getNumericTotal(itemsArray);
     return formatCurrency(total);
+  };
+
+  const getNumericTotal = (itemsArray) =>
+    itemsArray.reduce((sum, item) => sum + Number(item.price || 0) * getItemQuantity(item), 0);
+
+  const resetItemEntry = () => {
+    setSelectedStockItem('');
+    setCurrentItemQty('1');
+    setCurrentOptionalDetails('');
   };
 
   const handleAddItemClick = (e) => {
     e.preventDefault();
-    if (!currentItemInput.trim()) return;
-
-    const query = currentItemInput.trim().toLowerCase();
-    const matchedStock = stockList.find(
-      (item) => item.productName.toLowerCase() === query || item.productId.toLowerCase() === query
-    );
-
-    if (matchedStock) {
-      const newItem = {
-        productId: matchedStock.productId,
-        productName: matchedStock.productName,
-        price: matchedStock.price,
-        details: currentOptionalDetails || 'Standard stock item'
-      };
-      setNewInvoice({ ...newInvoice, items: [...newInvoice.items, newItem] });
-      setCurrentItemInput('');
-      setCurrentOptionalDetails('');
-    } else {
-      setUnmatchedProductQuery(currentItemInput);
+    if (!selectedStockItem) return;
+    if (selectedStockItem === 'custom') {
+      setUnmatchedProductQuery('Custom / out-of-stock item');
       setShowStockWarning(true);
+      return;
     }
+
+    const matchedStock = stockList[Number(selectedStockItem)];
+    if (!matchedStock) return;
+
+    const newItem = {
+      productId: matchedStock.productId,
+      productName: matchedStock.productName,
+      price: matchedStock.price,
+      item_qty: Math.max(1, parseInt(currentItemQty, 10) || 1),
+      details: currentOptionalDetails || 'Standard stock item'
+    };
+    setNewInvoice((current) => ({ ...current, items: [...current.items, newItem] }));
+    resetItemEntry();
   };
 
   const handleStockWarningCancel = () => {
     setShowStockWarning(false);
     setUnmatchedProductQuery('');
-    setCurrentItemInput('');
-    setCurrentOptionalDetails('');
+    resetItemEntry();
   };
 
   const handleStockWarningContinue = () => {
@@ -99,19 +154,19 @@ function Invoices({ invoices, setInvoices }) {
       productId: customInputs.id,
       productName: customInputs.name,
       price: parseFloat(customInputs.price) || 0.0,
+      item_qty: Math.max(1, parseInt(currentItemQty, 10) || 1),
       details: customInputs.details || currentOptionalDetails || 'Custom / Out-of-stock item'
     };
 
-    setNewInvoice({ ...newInvoice, items: [...newInvoice.items, newItem] });
+    setNewInvoice((current) => ({ ...current, items: [...current.items, newItem] }));
     setCustomInputs({ id: '', name: '', price: '', details: '' });
     setShowStockWarning(false);
     setUnmatchedProductQuery('');
-    setCurrentItemInput('');
-    setCurrentOptionalDetails('');
+    resetItemEntry();
   };
 
   const handleRemoveItem = (index) => {
-    setNewInvoice({ ...newInvoice, items: newInvoice.items.filter((_, i) => i !== index) });
+    setNewInvoice((current) => ({ ...current, items: current.items.filter((_, i) => i !== index) }));
   };
 
   const handleAddInvoice = async (e) => {
@@ -135,7 +190,7 @@ function Invoices({ invoices, setInvoices }) {
             invoice_date: newInvoice.invoiceDate,
             due_date: newInvoice.dueDate,
             total_amount: calculateTotal(newInvoice.items),
-            total: newInvoice.items.reduce((sum, item) => sum + Number(item.price || 0), 0),
+            total: getNumericTotal(newInvoice.items),
             status: newInvoice.status || 'Pending',
             items: newInvoice.items
           }
@@ -152,10 +207,22 @@ function Invoices({ invoices, setInvoices }) {
       alert('Failed to save invoice: ' + error.message);
     } finally {
       setSaving(false);
-      console.log(error);
-
     }
   };
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredInvoices = invoices.filter((invoice) =>
+    [
+      invoice.invoice_id,
+      invoice.company_name,
+      invoice.company_id,
+      invoice.client_name,
+      invoice.client_id,
+      invoice.invoice_date,
+      invoice.due_date,
+      invoice.status
+    ].some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
+  );
 
   const handleRowClick = (invoice) => setSelectedInvoice(invoice);
   const closeModal = () => setSelectedInvoice(null);
@@ -171,10 +238,19 @@ function Invoices({ invoices, setInvoices }) {
 
         <div className="form-grid-expanded">
           <input type="text" name="invoiceId" placeholder="Invoice ID" value={newInvoice.invoiceId} onChange={handleInputChange} required />
-          <input type="text" name="companyName" placeholder="Company Name" value={newInvoice.companyName} onChange={handleInputChange} required />
+          <input type="text" name="companyName" list="invoice-companies" placeholder="Company Name" value={newInvoice.companyName} onChange={handleInputChange} required />
+          <datalist id="invoice-companies">
+            {companyOptions.map((company) => <option key={company} value={company} />)}
+          </datalist>
           <input type="text" name="companyId" placeholder="Company ID" value={newInvoice.companyId} onChange={handleInputChange} required />
-          <input type="text" name="clientName" placeholder="Client Name" value={newInvoice.clientName} onChange={handleInputChange} required />
-          <input type="text" name="clientId" placeholder="Client ID" value={newInvoice.clientId} onChange={handleInputChange} required />
+          <input type="text" name="clientName" list="invoice-client-names" placeholder="Client Name" value={newInvoice.clientName} onChange={handleInputChange} required />
+          <datalist id="invoice-client-names">
+            {clientNameOptions.map((name) => <option key={name} value={name} />)}
+          </datalist>
+          <input type="text" name="clientId" list="invoice-client-ids" placeholder="Client ID" value={newInvoice.clientId} onChange={handleInputChange} required />
+          <datalist id="invoice-client-ids">
+            {clientIdOptions.map((id) => <option key={id} value={id} />)}
+          </datalist>
           <input
             type={newInvoice.invoiceDate ? 'date' : 'text'}
             name="invoiceDate"
@@ -200,11 +276,24 @@ function Invoices({ invoices, setInvoices }) {
         <div className="item-insertion-section">
           <h4>Add Invoice Items (Linked to Stock)</h4>
           <div className="item-input-row">
+            <select value={selectedStockItem} onChange={(e) => setSelectedStockItem(e.target.value)}>
+              <option value="">Select a stock item...</option>
+              {stockList.map((item, index) => (
+                <option key={`${item.productId}-${index}`} value={index}>
+                  {item.productName} ({item.productId})
+                </option>
+              ))}
+              <option value="custom">Custom / out-of-stock item...</option>
+            </select>
             <input
-              type="text"
-              placeholder="Type Product Name or Product ID..."
-              value={currentItemInput}
-              onChange={(e) => setCurrentItemInput(e.target.value)}
+              type="number"
+              min="1"
+              step="1"
+              aria-label="Item quantity"
+              placeholder="Qty"
+              value={currentItemQty}
+              onChange={(e) => setCurrentItemQty(e.target.value)}
+              required
             />
             <input
               type="text"
@@ -221,7 +310,11 @@ function Invoices({ invoices, setInvoices }) {
             <ul className="added-items-list">
               {newInvoice.items.map((it, idx) => (
                 <li key={idx}>
-                  <span><strong>{it.productName}</strong> ({it.productId}) - {formatCurrency(it.price)} | <em>{it.details}</em></span>
+                  <span>
+                    <strong>{it.productName}</strong> ({it.productId}) — Qty: {getItemQuantity(it)}
+                    {' × '}{formatCurrency(it.price)} = {formatCurrency(Number(it.price || 0) * getItemQuantity(it))}
+                    {' | '}<em>{it.details}</em>
+                  </span>
                   <button type="button" className="remove-item-btn" onClick={() => handleRemoveItem(idx)}>❌</button>
                 </li>
               ))}
@@ -234,6 +327,14 @@ function Invoices({ invoices, setInvoices }) {
         </button>
       </form>
 
+      <input
+        className="table-search"
+        type="search"
+        aria-label="Search invoices"
+        placeholder="Search invoices by invoice ID, client, company, status..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
       <div className="table-container">
         <table className="data-table">
           <thead>
@@ -246,12 +347,14 @@ function Invoices({ invoices, setInvoices }) {
             </tr>
           </thead>
           <tbody>
-            {invoices.length === 0 ? (
+            {filteredInvoices.length === 0 ? (
               <tr>
-                <td colSpan="5" className="empty-table">No invoices generated.</td>
+                <td colSpan="5" className="empty-table">
+                  {invoices.length === 0 ? 'No invoices generated.' : 'No invoices match your search.'}
+                </td>
               </tr>
             ) : (
-              invoices.map((inv, index) => (
+              filteredInvoices.map((inv, index) => (
                 <tr key={inv.id || index} onClick={() => handleRowClick(inv)} className="clickable-row" title="Click to view invoice PDF">
                   <td><strong>{inv.invoice_id}</strong></td>
                   <td>
@@ -281,6 +384,7 @@ function Invoices({ invoices, setInvoices }) {
               <input type="text" placeholder="Enter Product ID" value={customInputs.id} onChange={(e) => setCustomInputs({ ...customInputs, id: e.target.value })} required />
               <input type="text" placeholder="Enter Product Name" value={customInputs.name} onChange={(e) => setCustomInputs({ ...customInputs, name: e.target.value })} required />
               <input type="text" placeholder="Enter Product Price" value={customInputs.price} onChange={(e) => setCustomInputs({ ...customInputs, price: e.target.value })} required />
+              <input type="number" min="1" step="1" placeholder="Item Quantity" value={currentItemQty} onChange={(e) => setCurrentItemQty(e.target.value)} required />
               <input type="text" placeholder="Enter Product Details" value={customInputs.details} onChange={(e) => setCustomInputs({ ...customInputs, details: e.target.value })} />
             </div>
 
@@ -326,7 +430,9 @@ function Invoices({ invoices, setInvoices }) {
                 <tr>
                   <th>Product ID & Name</th>
                   <th>Details / Notes</th>
-                  <th>Price</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -334,14 +440,16 @@ function Invoices({ invoices, setInvoices }) {
                   <tr key={i}>
                     <td><strong>{item.productName}</strong> <br /><small>ID: {item.productId}</small></td>
                     <td>{item.details}</td>
+                    <td>{getItemQuantity(item)}</td>
                     <td>{formatCurrency(item.price)}</td>
+                    <td>{formatCurrency(Number(item.price || 0) * getItemQuantity(item))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
             <div className="pdf-total-section">
-              <h3>Total Due: {selectedInvoice.total_amount}</h3>
+              <h3>Total Due: {selectedInvoice.total_amount || calculateTotal(selectedInvoice.items || [])}</h3>
             </div>
 
             <div className="pdf-actions">
