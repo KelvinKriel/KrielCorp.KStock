@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../supabaseClient'; // Adjust path if needed
-import Signin from './signin/signin';
-import Account from './account/account';
-import Dashboard from './dashboard/dashboard';
-import Stock from './stock/stock';
-import Clients from './clients/clients';
-import Invoices from './invoices/invoices';
-import Email from './email/email';
-import Settings from './settings/settings';
-import { clientFromDb } from './dbMappers';
+import { supabase } from '../../supabaseClient';
+import Signin from '../signin/signin';
+import Account from '../account/account';
+import Dashboard from '../dashboard/dashboard';
+import Stock from '../stock/stock';
+import Clients from '../clients/clients';
+import Invoices from '../invoices/invoices';
+import Email from '../email/email';
+import Settings from '../settings/settings';
+import Returns from '../returns/returns';
+import { clientFromDb } from '../dbMappers';
 import './KStock.css';
 const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
 
@@ -142,6 +143,7 @@ function KStock() {
           <button className={activeTab === 'stock' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('stock')}>📃 Stock Count</button>
           <button className={activeTab === 'clients' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('clients')}>👥 Clients</button>
           <button className={activeTab === 'invoices' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoices')}>📄 Invoices</button>
+          <button className={activeTab === 'returns' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('returns')}>↩️ Returns</button>
           <button className={activeTab === 'email' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('email')}>
             📧 Email
             {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
@@ -166,6 +168,7 @@ function KStock() {
           />
         )}
         {activeTab === 'invoices' && <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} />}
+        {activeTab === 'returns' && <Returns />}
         {activeTab === 'email' && (
           <Email accountEmail={accountEmail} draftRecipient={draftRecipient} />
         )}
