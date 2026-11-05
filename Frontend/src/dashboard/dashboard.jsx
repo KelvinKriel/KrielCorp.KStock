@@ -21,7 +21,7 @@ const invoiceTotal = (inv) => {
   return 0;
 };
 
-const isPaid = (inv) => String(inv.status || 'Pending').toLowerCase() === 'paid';
+const isPaid = (inv) => String(inv.status || 'Pending').trim().toLowerCase() === 'paid';
 
 // 'YYYY-MM' for an invoice (invoice date, or the day it was saved)
 const invoiceMonth = (inv) => String(inv.invoice_date || inv.created_at || '').slice(0, 7);
@@ -99,7 +99,7 @@ function Dashboard({ clients = [], invoices = [] }) {
     invoices.forEach((inv) => {
       const bucket = byKey[invoiceMonth(inv)];
       if (bucket) {
-        bucket.revenue += invoiceTotal(inv);
+        if (isPaid(inv)) bucket.revenue += invoiceTotal(inv);
         bucket.sales += 1;
       }
     });

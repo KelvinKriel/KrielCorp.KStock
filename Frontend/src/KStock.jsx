@@ -59,7 +59,7 @@ function KStock() {
       const [acc, cl, inv] = await Promise.all([
         supabase.from('account').select('*').eq('id', userId).maybeSingle(),
         supabase.from('clients').select('*').order('created_at', { ascending: true }),
-        supabase.from('invoices').select('*').order('created_at', { ascending: true })
+        supabase.from('invoices').select('*')
       ]);
       if (acc.error) console.error('Error loading account:', acc.error.message);
       if (cl.error) console.error('Error loading clients:', cl.error.message);

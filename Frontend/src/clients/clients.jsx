@@ -7,6 +7,7 @@ const emptyClient = {
   name: '',
   clientId: '',
   company: '',
+  companyId: '',
   phone: '',
   email: '',
   status: 'Active',
@@ -125,7 +126,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredClients = clients.filter((client) =>
-    [client.name, client.clientId, client.company, client.phone, client.email, client.status, client.budget, client.contract, client.order]
+    [client.name, client.clientId, client.company, client.companyId, client.phone, client.email, client.status, client.budget, client.contract, client.order]
       .some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
   );
 
@@ -140,6 +141,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
           <input type="text" name="name" placeholder="Name" value={newClient.name} onChange={handleInputChange} required />
           <input type="text" name="clientId" placeholder="Client ID" value={newClient.clientId} onChange={handleInputChange} required />
           <input type="text" name="company" placeholder="Company" value={newClient.company} onChange={handleInputChange} />
+          <input type="text" name="companyId" placeholder="Company ID" value={newClient.companyId} onChange={handleInputChange} />
           <input type="text" name="phone" placeholder="+27 (Phone Number)" value={newClient.phone} onChange={handleInputChange} />
           <input type="email" name="email" placeholder="Email Address" value={newClient.email} onChange={handleInputChange} />
           <select name="status" value={newClient.status} onChange={handleInputChange}>
@@ -184,6 +186,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
               <th>Name</th>
               <th>Client ID</th>
               <th>Company</th>
+              <th>Company ID</th>
               <th>Phone</th>
               <th>Email</th>
               <th>Status</th>
@@ -208,6 +211,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
                   <td><strong>{client.name}</strong></td>
                   <td>{client.clientId}</td>
                   <td>{client.company}</td>
+                  <td>{client.companyId}</td>
                   <td>{client.phone}</td>
                   <td>
                     {client.email && (

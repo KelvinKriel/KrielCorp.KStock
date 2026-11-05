@@ -5,7 +5,7 @@ import './invoices.css';
 const emptyInvoice = {
   invoiceId: '',
   companyName: '',
-  companyId: '',
+  company_id: '',
   clientName: '',
   clientId: '',
   invoiceDate: '',
@@ -13,6 +13,21 @@ const emptyInvoice = {
   items: [],
   status: 'pending',
   receiveStatus: 'pending'
+};
+
+const normalizeCompanyName = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+const findCompanyId = (companyName, invoices, clients = []) => {
+  const normalizedName = normalizeCompanyName(companyName);
+  if (!normalizedName) return '';
+  
+  const client = clients.find((c) => normalizeCompanyName(c.company) === normalizedName && String(c.company_id ?? '').trim());
+  if (client) return String(client.company_id).trim();
+
+  const invoice = invoices.find((item) =>
+    normalizeCompanyName(item.company_name) === normalizedName && String(item.company_id ?? '').trim()
+  );
+  return invoice?.company_id == null ? '' : String(invoice.company_id).trim();
 };
 
 const getItemQuantity = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
@@ -65,9 +80,7 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
 
       if (matchedClient) {
         const companyName = matchedClient.company || '';
-        const companyId = invoices.find(
-          (invoice) => invoice.company_name?.trim().toLowerCase() === companyName.trim().toLowerCase() && invoice.company_id
-        )?.company_id || '';
+        const companyId = matchedClient.companyId || findCompanyId(companyName, invoices, clients);
         setNewInvoice((current) => ({
           ...current,
           clientName: matchedClient.name,
@@ -86,13 +99,13 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
     }
 
     if (name === 'companyName') {
-      const companyId = invoices.find(
-        (invoice) => invoice.company_name?.trim().toLowerCase() === normalizedValue && invoice.company_id
-      )?.company_id || '';
-      setNewInvoice((current) => ({ ...current, companyName: value, companyId }));
-      return;
-    }
-
+      setNewInvoice((current) => {
+        const found = findCompanyId(value, invoices, clients);
+        const previousAutoId = findCompanyId(current.companyName, invoices, clients);
+        const companyId = found || (current.companyId === previousAutoId ? '' : current.companyId);
+        return { ...current, companyName: value, companyId };
+      });
+      return;}
     setNewInvoice((current) => ({ ...current, [name]: value }));
   };
 
