@@ -25,22 +25,34 @@ body {
 /* Sidebar Styling */
 .sidebar {
   width: 280px;
+  flex: 0 0 280px;
   background-color: #1e293b;
   border-right: 1px solid #334155;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   padding: 24px 16px;
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
 }
 
 /* Sidebar Header & Logo */
 .sidebar-header {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 12px;
   padding-bottom: 24px;
   border-bottom: 1px solid #334155;
+}
+
+.sidebar-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: #475569 #1e293b;
+  scrollbar-width: thin;
 }
 
 .logo-placeholder {
@@ -88,14 +100,15 @@ body {
 /* Navigation Links */
 .sidebar-nav {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 6px;
   margin-top: 24px;
-  flex-grow: 1;
 }
 
 .nav-btn {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -126,8 +139,10 @@ body {
 /* Sidebar Footer */
 .sidebar-footer {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 6px;
+  margin-top: auto;
   padding-top: 16px;
   border-top: 1px solid #334155;
 }

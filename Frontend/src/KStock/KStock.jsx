@@ -9,6 +9,7 @@ import Invoices from '../invoices/invoices';
 import Email from '../email/email';
 import Settings from '../settings/settings';
 import Returns from '../returns/returns';
+import Order from '../orders/order';
 import { clientFromDb } from '../dbMappers';
 import './KStock.css';
 const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
@@ -138,21 +139,24 @@ function KStock() {
           </div>
         </div>
 
-        <nav className="sidebar-nav">
-          <button className={activeTab === 'dashboard' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('dashboard')}>📊 Dashboard</button>
-          <button className={activeTab === 'stock' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('stock')}>📃 Stock Count</button>
-          <button className={activeTab === 'clients' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('clients')}>👥 Clients</button>
-          <button className={activeTab === 'invoices' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoices')}>📄 Invoices</button>
-          <button className={activeTab === 'returns' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('returns')}>↩️ Returns</button>
-          <button className={activeTab === 'email' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('email')}>
-            📧 Email
-            {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
-          </button>
-        </nav>
-        <div className="sidebar-footer">
-          <button className={activeTab === 'settings' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('settings')}>⚙️ Settings</button>
-          <button className={activeTab === 'account' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('account')}>👤 Account</button>
-          <button className="nav-btn" onClick={handleSignOut}>🚪 Sign Out</button>
+        <div className="sidebar-scroll">
+          <nav className="sidebar-nav">
+            <button className={activeTab === 'dashboard' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('dashboard')}>📊 Dashboard</button>
+            <button className={activeTab === 'stock' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('stock')}>📃 Stock Count</button>
+            <button className={activeTab === 'clients' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('clients')}>👥 Clients</button>
+            <button className={activeTab === 'invoices' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoices')}>📄 Invoices</button>
+            <button className={activeTab === 'returns' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('returns')}>↩️ Returns</button>
+            <button className={activeTab === 'orders' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('orders')}>📦 Orders</button>
+            <button className={activeTab === 'email' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('email')}>
+              📧 Email
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+          </nav>
+          <div className="sidebar-footer">
+            <button className={activeTab === 'settings' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('settings')}>⚙️ Settings</button>
+            <button className={activeTab === 'account' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('account')}>👤 Account</button>
+            <button className="nav-btn" onClick={handleSignOut}>🚪 Sign Out</button>
+          </div>
         </div>
       </aside>
 
@@ -169,6 +173,7 @@ function KStock() {
         )}
         {activeTab === 'invoices' && <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} />}
         {activeTab === 'returns' && <Returns />}
+        {activeTab === 'orders' && <Order />}
         {activeTab === 'email' && (
           <Email accountEmail={accountEmail} draftRecipient={draftRecipient} />
         )}
