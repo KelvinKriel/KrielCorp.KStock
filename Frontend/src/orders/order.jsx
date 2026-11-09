@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient'; // Adjust path if needed
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './order.css';
 
 const ORDER_STATUSES = ['Draft', 'Sent', 'Confirmed', 'Partially received', 'Received', 'Cancelled'];
@@ -9,9 +10,6 @@ const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
-
-const money = (n) =>
-  'R ' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // "R120.50" -> 120.5
 const toNum = (v) => {
@@ -46,6 +44,8 @@ const blankEntry = { stockIndex: '', productid: '', name: '', qty: '1', unit_cos
 const lineTotal = (it) => (Number(it.qty) || 0) * (Number(it.unit_cost) || 0);
 
 function Orders() {
+  const { settings } = useAppSettings();
+  const money = (amount) => formatMoney(settings.currency, amount);
   const [suppliers, setSuppliers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [stockList, setStockList] = useState([]);

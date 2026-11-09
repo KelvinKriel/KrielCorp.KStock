@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../supabaseClient'; // Adjust path if needed
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './returns.css';
 
 const REASONS = ['Faulty / damaged', 'Wrong item sent', 'Not as described', 'Ordered by mistake', 'Other'];
@@ -11,9 +12,6 @@ const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
-
-const money = (n) =>
-  'R ' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const getItemQty = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
 
@@ -45,6 +43,8 @@ const blankReturn = (rows = []) => ({
 // Returns loads its own invoices and clients, so it works even if KStock.jsx passes nothing.
 // The `invoices` prop is only used as a fallback if loading them fails.
 function Returns({ invoices: invoicesProp = [] }) {
+  const { settings } = useAppSettings();
+  const money = (amount) => formatMoney(settings.currency, amount);
   const [returns, setReturns] = useState([]);
   const [invoices, setInvoices] = useState(invoicesProp);
   const [clients, setClients] = useState([]);
@@ -408,7 +408,7 @@ function Returns({ invoices: invoicesProp = [] }) {
             ))}
           </select>
 
-          <input type="number" min="0" step="0.01" name="refund_amount" placeholder="Refund amount (R)" value={newReturn.refund_amount} onChange={handleInputChange} />
+          <input type="number" min="0" step="0.01" name="refund_amount" placeholder={`Refund amount (${settings.currency || 'R'})`} value={newReturn.refund_amount} onChange={handleInputChange} />
 
           <input type="date" name="return_date" value={newReturn.return_date} onChange={handleInputChange} />
 

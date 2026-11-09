@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
+import { useAppSettings } from './settingsContext';
 import './settings.css';
 
 // Tables that hold this user's data (account is never exported, imported or wiped)
@@ -8,27 +9,17 @@ const DATA_TABLES = ['clients', 'stock', 'invoices', 'emails', 'settings'];
 const defaultSettings = { currency: 'R', profitmargin: '', stockThreshold: '' };
 
 function Settings() {
+  const { settings, setSettings } = useAppSettings();
   const [isOpen, setIsOpen] = useState(false);
   const [newSettings, setNewSettings] = useState(defaultSettings);
 
-  // Load this user's settings (RLS only returns their own row)
   useEffect(() => {
-    const loadSettings = async () => {
-      const { data, error } = await supabase.from('settings').select('*').maybeSingle();
-      if (error) {
-        console.error('Error loading settings:', error.message);
-        return;
-      }
-      if (data) {
-        setNewSettings({
-          currency: data.currency || 'R',
-          profitmargin: data.profitmargin || '',
-          stockThreshold: data.stock_threshold || ''
-        });
-      }
-    };
-    loadSettings();
-  }, []);
+    setNewSettings({
+      currency: settings.currency || 'R',
+      profitmargin: settings.profitmargin || '',
+      stockThreshold: settings.stock_threshold || ''
+    });
+  }, [settings]);
 
   const getUserId = async () => {
     const { data, error } = await supabase.auth.getUser();
@@ -55,6 +46,11 @@ function Settings() {
         { onConflict: 'user_id' }
       );
       if (error) throw error;
+      setSettings({
+        currency: newSettings.currency,
+        profitmargin: newSettings.profitmargin,
+        stock_threshold: newSettings.stockThreshold
+      });
       alert('Settings successfully updated and saved!');
     } catch (error) {
       console.error('Error saving settings:', error);

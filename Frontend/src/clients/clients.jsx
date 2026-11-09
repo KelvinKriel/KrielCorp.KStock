@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { clientFromDb, clientToDb } from '../dbMappers';
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './clients.css';
 
 const emptyClient = {
@@ -18,6 +19,7 @@ const emptyClient = {
 
 // Clients are loaded once by KStock.jsx and passed in as props
 function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
+  const { settings } = useAppSettings();
   const [newClient, setNewClient] = useState(emptyClient);
   const [editingIndex, setEditingIndex] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -38,8 +40,8 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
 
   const formatCurrency = (value) => {
     const cleanNum = value.replace(/[^\d]/g, '');
-    if (!cleanNum) return 'R ';
-    return 'R ' + Number(cleanNum).toLocaleString();
+    if (!cleanNum) return `${settings.currency || 'R'} `;
+    return `${settings.currency || 'R'} ${Number(cleanNum).toLocaleString()}`;
   };
 
   const handleInputChange = (e) => {
@@ -148,7 +150,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </select>
-          <input type="text" name="budget" placeholder="Budget (R)" value={newClient.budget} onChange={handleInputChange} />
+          <input type="text" name="budget" placeholder={`Budget (${settings.currency || 'R'})`} value={newClient.budget} onChange={handleInputChange} />
           <input type="text" name="contract" placeholder="Contract Type" value={newClient.contract} onChange={handleInputChange} />
           <input type="text" name="order" placeholder="Order Number" value={newClient.order} onChange={handleInputChange} />
         </div>
@@ -221,7 +223,7 @@ function Clients({ clients, setClients, setActiveTab, setDraftRecipient }) {
                     )}
                   </td>
                   <td><span className={`badge ${(client.status || 'active').toLowerCase()}`}>{client.status}</span></td>
-                  <td>{client.budget}</td>
+                  <td>{client.budget ? formatMoney(settings.currency, client.budget) : ''}</td>
                   <td>{client.contract}</td>
                   <td>{client.order}</td>
                   <td>

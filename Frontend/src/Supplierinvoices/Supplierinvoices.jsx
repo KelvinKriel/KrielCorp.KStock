@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient'; // Adjust path if needed
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './suppliers.css';
 
 const BUCKET = 'supplier-invoices'; // private Storage bucket created by schema.sql
@@ -12,9 +13,6 @@ const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
-
-const money = (n) =>
-  'R ' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const extensionOf = (name) => String(name || '').split('.').pop().toLowerCase();
 const safeName = (name) => String(name).replace(/[^\w.\-]+/g, '_');
@@ -35,6 +33,8 @@ const isOverdue = (inv) => String(inv.status).toLowerCase() === 'unpaid' && inv.
 
 // Bills received from suppliers (what YOU owe). Client invoices live in Invoices.jsx.
 function SupplierInvoices() {
+  const { settings } = useAppSettings();
+  const money = (amount) => formatMoney(settings.currency, amount);
   const [invoices, setInvoices] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -326,7 +326,7 @@ function SupplierInvoices() {
             <input type="date" name="due_date" value={newInvoice.due_date} onChange={handleInputChange} />
           </label>
 
-          <input type="number" min="0" step="0.01" name="total" placeholder="Invoice total (R)" value={newInvoice.total} onChange={handleInputChange} required />
+          <input type="number" min="0" step="0.01" name="total" placeholder={`Invoice total (${settings.currency || 'R'})`} value={newInvoice.total} onChange={handleInputChange} required />
 
           <select name="status" value={newInvoice.status} onChange={handleInputChange}>
             {STATUSES.map((s) => (

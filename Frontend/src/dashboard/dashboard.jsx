@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 import { supabase } from '../../supabaseClient';
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './dashboard.css';
 
 // ---------------------------------------------------------------- helpers
@@ -60,25 +61,20 @@ const invoicesForClient = (client, invoices) =>
 // ---------------------------------------------------------------- component
 function Dashboard({ clients = [], invoices = [] }) {
   const [stock, setStock] = useState([]);
-  const [settings, setSettings] = useState(null);
   const [loadingExtras, setLoadingExtras] = useState(true);
+  const { settings } = useAppSettings();
 
   // Clients and invoices come from KStock.jsx; stock and settings are loaded here
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      const [stockRes, settingsRes] = await Promise.all([
-        supabase.from('stock').select('name, productid, buyprice, sellprice, qty'),
-        supabase.from('settings').select('currency, profitmargin, stock_threshold').maybeSingle()
-      ]);
+      const stockRes = await supabase.from('stock').select('name, productid, buyprice, sellprice, qty');
       if (cancelled) return;
 
       if (stockRes.error) console.error('Dashboard: error loading stock:', stockRes.error.message);
-      if (settingsRes.error) console.error('Dashboard: error loading settings:', settingsRes.error.message);
 
       setStock(stockRes.data || []);
-      setSettings(settingsRes.data || null);
       setLoadingExtras(false);
     };
 
@@ -88,9 +84,7 @@ function Dashboard({ clients = [], invoices = [] }) {
     };
   }, []);
 
-  const currency = settings?.currency || 'R';
-  const money = (n) =>
-    `${currency} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const money = (n) => formatMoney(settings.currency, n);
 
   // ---- revenue & sales per month (last 6 months, from real invoices)
   const monthly = useMemo(() => {
@@ -120,7 +114,7 @@ function Dashboard({ clients = [], invoices = [] }) {
     return { average: margins.reduce((a, b) => a + b, 0) / margins.length, count: margins.length };
   }, [stock]);
 
-  const targetText = String(settings?.profitmargin ?? '').trim();
+  const targetText = String(settings.profitmargin ?? '').trim();
   const target = targetText ? toNum(targetText) : null;
   const marginBar =
     margin.average === null
@@ -128,7 +122,7 @@ function Dashboard({ clients = [], invoices = [] }) {
       : Math.max(0, Math.min(100, target ? (margin.average / target) * 100 : margin.average));
 
   // ---- low stock (uses the Stock Threshold from Settings)
-  const thresholdText = String(settings?.stock_threshold ?? '').trim();
+  const thresholdText = String(settings.stock_threshold ?? '').trim();
   const hasThreshold = thresholdText !== '';
   const lowStock = useMemo(() => {
     if (!hasThreshold) return [];

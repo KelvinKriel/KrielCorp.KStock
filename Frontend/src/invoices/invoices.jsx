@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './invoices.css';
 
 const emptyInvoice = {
@@ -34,6 +35,7 @@ const getItemQuantity = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
 
 // Invoices are loaded once by KStock.jsx (so the dashboard sees them too) and passed in as props
 function Invoices({ invoices, setInvoices, clients = [] }) {
+  const { settings } = useAppSettings();
   const [stockList, setStockList] = useState([]);
   const [newInvoice, setNewInvoice] = useState(emptyInvoice);
   const [customInputs, setCustomInputs] = useState({ id: '', name: '', price: '', details: '' });
@@ -65,8 +67,7 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
     loadStock();
   }, []);
 
-  const formatCurrency = (amount) =>
-    'R ' + Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatCurrency = (amount) => formatMoney(settings.currency, amount);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -560,7 +561,7 @@ function Invoices({ invoices, setInvoices, clients = [] }) {
             </table>
 
             <div className="pdf-total-section">
-              <h3>Total Due: {selectedInvoice.total_amount || calculateTotal(selectedInvoice.items || [])}</h3>
+              <h3>Total Due: {formatCurrency(selectedInvoice.total_amount || getNumericTotal(selectedInvoice.items || []))}</h3>
             </div>
 
             <div className="pdf-actions">

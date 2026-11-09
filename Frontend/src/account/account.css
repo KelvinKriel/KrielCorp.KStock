@@ -59,6 +59,98 @@
   display: flex;
   gap: 12px;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+.account-insert-form {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.account-insert-form h3 {
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+
+.account-form-grid .form-group {
+  min-width: 0;
+}
+
+.account-form-grid input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  color: #f8fafc;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-form-grid input::placeholder {
+  color: #64748b;
+}
+
+.account-form-grid input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.account-form-grid input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.account-actions {
+  margin-top: 18px;
+}
+
+.save-account-btn,
+.confirm-pay-btn {
+  min-height: 42px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.save-account-btn {
+  background-color: #3b82f6;
+}
+
+.save-account-btn:hover:not(:disabled) {
+  background-color: #2563eb;
+}
+
+.save-account-btn:active,
+.confirm-pay-btn:active {
+  transform: scale(0.98);
+}
+
+.save-account-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-actions .pay-now-btn {
+  min-height: 42px;
 }
 
 .pay-now-btn {
@@ -119,15 +211,60 @@
 
 .payment-modal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   justify-content: flex-end;
   margin-top: 24px;
 }
 
 .confirm-pay-btn {
-  background-color: #10b981;
+  background-color: #059669;
 }
 
 .confirm-pay-btn:hover {
-  background-color: #059669;
+  background-color: #047857;
+}
+
+.payment-modal-actions .secondary-btn {
+  min-height: 42px;
+  padding: 10px 16px;
+  background-color: transparent;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.payment-modal-actions .secondary-btn:hover {
+  background-color: #334155;
+}
+
+@media (max-width: 720px) {
+  .account-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .subscription-badge-container {
+    flex-wrap: wrap;
+  }
+
+  .account-insert-form {
+    padding: 18px;
+  }
+
+  .payment-modal {
+    width: calc(100% - 32px);
+    padding: 22px;
+  }
+
+  .payment-modal-actions {
+    justify-content: stretch;
+  }
+
+  .payment-modal-actions button {
+    flex: 1 1 140px;
+  }
 }

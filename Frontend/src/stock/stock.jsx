@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import { stockFromDb, stockToDb } from '../dbMappers';
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './stock.css';
 
 const emptyStock = {
@@ -20,11 +21,20 @@ const toNum = (s) => parseFloat(String(s ?? '').replace(/[^\d.]/g, '')) || 0;
 const round2 = (n) => Math.round(n * 100) / 100;
 
 function Stock() {
+  const { settings } = useAppSettings();
+  const currency = settings.currency || 'R';
+  const defaultProfit = String(settings.profitmargin || '').trim();
   const [stock, setStock] = useState([]);
-  const [newStock, setNewStock] = useState(emptyStock);
+  const [newStock, setNewStock] = useState(() => ({ ...emptyStock, profitPerc: defaultProfit }));
   const [editingIndex, setEditingIndex] = useState(null);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setNewStock((current) => current.profitPerc || editingIndex !== null
+      ? current
+      : { ...current, profitPerc: defaultProfit });
+  }, [defaultProfit, editingIndex]);
 
   useEffect(() => {
     const loadStock = async () => {
@@ -47,10 +57,10 @@ function Stock() {
       const updatedStock = { ...currentStock, [name]: value };
       if (name === 'buyPrice' || name === 'profitPerc') {
         const buy = toNum(updatedStock.buyPrice);
-        const profitValue = String(updatedStock.profitPerc).trim();
+        const profitValue = String(updatedStock.profitPerc || defaultProfit).trim();
         if (buy && profitValue) {
           const profit = toNum(profitValue);
-          updatedStock.sellPrice = `R${round2(buy + (buy * profit) / 100)}`;
+          updatedStock.sellPrice = `${currency}${round2(buy + (buy * profit) / 100)}`;
         }
       }
       return updatedStock;
@@ -70,8 +80,8 @@ function Stock() {
 
     const finalStockItem = {
       ...newStock,
-      buyPrice: `R${buy}`,
-      sellPrice: `R${sell}`,
+      buyPrice: `${currency}${buy}`,
+      sellPrice: `${currency}${sell}`,
       profitPerc: `${profit}%`
     };
 
@@ -100,7 +110,7 @@ function Stock() {
 
         setStock([...stock, stockFromDb(data)]);
       }
-      setNewStock(emptyStock);
+      setNewStock({ ...emptyStock, profitPerc: defaultProfit });
     } catch (error) {
       console.error('Error saving stock to database:', error);
       alert('Failed to save stock item: ' + error.message);
@@ -127,7 +137,7 @@ function Stock() {
     setStock(stock.filter((_, i) => i !== index));
     if (editingIndex === index) {
       setEditingIndex(null);
-      setNewStock(emptyStock);
+      setNewStock({ ...emptyStock, profitPerc: defaultProfit });
     }
   };
 
@@ -227,8 +237,8 @@ function Stock() {
                   <td>{item.id}</td>
                   <td>{item.supplier}</td>
                   <td>{item.location}</td>
-                  <td>{item.buyPrice}</td>
-                  <td>{item.sellPrice}</td>
+                  <td>{formatMoney(currency, toNum(item.buyPrice))}</td>
+                  <td>{formatMoney(currency, toNum(item.sellPrice))}</td>
                   <td>{item.profitPerc}</td>
                   <td>{item.receiveDate}</td>
                   <td>{item.inStock}</td>

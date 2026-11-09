@@ -14,6 +14,7 @@ import Supplierinvoices from '../Supplierinvoices/Supplierinvoices';
 import InvoicePage from '../InvoicePage/InvoicePage';
 import Suppliers from '../suppliers/suppliers';
 import { clientFromDb } from '../dbMappers';
+import { AppSettingsContext, DEFAULT_APP_SETTINGS } from '../settings/settingsContext';
 import './KStock.css';
 const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
 
@@ -24,6 +25,7 @@ function KStock() {
   const [account, setAccount] = useState(null);
   const [clients, setClients] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [settings, setSettings] = useState(DEFAULT_APP_SETTINGS);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [draftRecipient, setDraftRecipient] = useState('');
   const [accountEmail, setAccountEmail] = useState(localStorage.getItem('userEmail') || '');
@@ -57,22 +59,26 @@ function KStock() {
       setAccount(null);
       setClients([]);
       setInvoices([]);
+      setSettings(DEFAULT_APP_SETTINGS);
       return;
     }
 
     const load = async () => {
-      const [acc, cl, inv] = await Promise.all([
+      const [acc, cl, inv, prefs] = await Promise.all([
         supabase.from('account').select('*').eq('id', userId).maybeSingle(),
         supabase.from('clients').select('*').order('created_at', { ascending: true }),
-        supabase.from('invoices').select('*')
+        supabase.from('invoices').select('*'),
+        supabase.from('settings').select('currency, profitmargin, stock_threshold').maybeSingle()
       ]);
       if (acc.error) console.error('Error loading account:', acc.error.message);
       if (cl.error) console.error('Error loading clients:', cl.error.message);
       if (inv.error) console.error('Error loading invoices:', inv.error.message);
+      if (prefs.error) console.error('Error loading settings:', prefs.error.message);
 
       setAccount(acc.data || null);
       setClients((cl.data || []).map(clientFromDb));
       setInvoices(inv.data || []);
+      setSettings({ ...DEFAULT_APP_SETTINGS, ...(prefs.data || {}) });
     };
     load();
   }, [userId]);
@@ -126,6 +132,7 @@ function KStock() {
   }
 
   return (
+    <AppSettingsContext.Provider value={{ settings, setSettings }}>
     <div className="KStock-container">
       <aside className="sidebar">
         <div className="sidebar-header">
@@ -194,6 +201,7 @@ function KStock() {
         )}
       </main>
     </div>
+    </AppSettingsContext.Provider>
   );
 }
 
