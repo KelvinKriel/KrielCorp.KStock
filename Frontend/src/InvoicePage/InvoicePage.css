@@ -1,3 +1,30 @@
-.invoice-page-window {
-  min-height: 100%;
+/* Two-section switch for the Invoices tab */
+.invp-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 20px;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+
+.invp-tab {
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invp-tab:hover {
+  color: #f8fafc;
+}
+
+.invp-tab.active {
+  background-color: #3b82f6;
+  color: #ffffff;
 }

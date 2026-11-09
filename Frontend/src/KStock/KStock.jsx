@@ -12,6 +12,7 @@ import Returns from '../returns/returns';
 import Order from '../orders/order';
 import Supplierinvoices from '../Supplierinvoices/Supplierinvoices';
 import InvoicePage from '../InvoicePage/InvoicePage';
+import Suppliers from '../suppliers/suppliers';
 import { clientFromDb } from '../dbMappers';
 import './KStock.css';
 const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
@@ -146,8 +147,7 @@ function KStock() {
             <button className={activeTab === 'dashboard' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('dashboard')}>📊 Dashboard</button>
             <button className={activeTab === 'stock' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('stock')}>📃 Stock Count</button>
             <button className={activeTab === 'clients' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('clients')}>👥 Clients</button>
-            <button className={activeTab === 'invoices' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoices')}>📄 Invoices</button>
-            <button className={activeTab === 'supplier-invoices' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('supplier-invoices')}>🧾 Supplier Invoices</button>
+            <button className={activeTab === 'suppliers' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('suppliers')}>🤝 Suppliers</button>
             <button className={activeTab === 'invoice-page' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoice-page')}>📑 Invoice Page</button>
             <button className={activeTab === 'returns' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('returns')}>↩️ Returns</button>
             <button className={activeTab === 'orders' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('orders')}>📦 Orders</button>
@@ -175,9 +175,10 @@ function KStock() {
             setDraftRecipient={setDraftRecipient}
           />
         )}
-        {activeTab === 'invoices' && <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} />}
-        {activeTab === 'supplier-invoices' && <Supplierinvoices />}
-        {activeTab === 'invoice-page' && <InvoicePage />}
+        {activeTab === 'suppliers' && <Suppliers />}
+        {activeTab === 'invoice-page' && (
+          <InvoicePage invoices={invoices} setInvoices={setInvoices} clients={clients} />
+        )}
         {activeTab === 'returns' && <Returns />}
         {activeTab === 'orders' && <Order />}
         {activeTab === 'email' && (
