@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import Signin from '../signin/signin';
 import Account from '../account/account';
@@ -14,6 +14,7 @@ import Supplierinvoices from '../Supplierinvoices/Supplierinvoices';
 import InvoicePage from '../InvoicePage/InvoicePage';
 import Suppliers from '../suppliers/suppliers';
 import { clientFromDb } from '../dbMappers';
+import Whatsapp from '../whatsapp/whatsapp';
 import { AppSettingsContext, DEFAULT_APP_SETTINGS } from '../settings/settingsContext';
 import './KStock.css';
 const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
@@ -29,7 +30,7 @@ function KStock() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [draftRecipient, setDraftRecipient] = useState('');
   const [accountEmail, setAccountEmail] = useState(localStorage.getItem('userEmail') || '');
-  const [unreadCount, setUnreadCount] = useState(0);
+  // const [unreadCount, setUnreadCount] = useState(0);
   const [isSynced, setIsSynced] = useState(false);
 
   const userId = session?.user?.id;
@@ -83,6 +84,7 @@ function KStock() {
     load();
   }, [userId]);
 
+  /*
   const refreshUnreadCount = useCallback(async () => {
     if (!userId) return;
     const { count, error } = await supabase
@@ -97,6 +99,7 @@ function KStock() {
     const interval = setInterval(refreshUnreadCount, 60000);
     return () => clearInterval(interval);
   }, [refreshUnreadCount]);
+  */
 
   // "Synced" = Supabase answers a light query
   useEffect(() => {
@@ -113,7 +116,6 @@ function KStock() {
   const handleTabChange = async (tabName) => {
     setActiveTab(tabName);
     if (tabName === 'email') {
-      setUnreadCount(0);
       await supabase.from('emails').update({ is_read: true }).eq('is_read', false);
     }
   };
@@ -160,8 +162,12 @@ function KStock() {
             <button className={activeTab === 'orders' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('orders')}>📦 Orders</button>
             <button className={activeTab === 'email' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('email')}>
               📧 Email
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+              {/* {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>} */}
             </button>
+            <button className={activeTab === 'whatsapp' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('whatsapp')}>
+               WhatsApp
+            </button>
+
           </nav>
           <div className="sidebar-footer">
             <button className={activeTab === 'settings' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('settings')}>⚙️ Settings</button>
