@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
-import Signin from '../signin/signin';
 import Account from '../account/account';
 import Dashboard from '../dashboard/dashboard';
 import Stock from '../stock/stock';
 import Clients from '../clients/clients';
 import Invoices from '../invoices/invoices';
-import Email from '../email/email';
 import Settings from '../settings/settings';
 import Returns from '../returns/returns';
 import Order from '../orders/order';
@@ -14,38 +12,35 @@ import Supplierinvoices from '../Supplierinvoices/Supplierinvoices';
 import InvoicePage from '../InvoicePage/InvoicePage';
 import Suppliers from '../suppliers/suppliers';
 import { clientFromDb } from '../dbMappers';
-import Whatsapp from '../whatsapp/whatsapp';
 import { AppSettingsContext, DEFAULT_APP_SETTINGS } from '../settings/settingsContext';
 import './KStock.css';
 const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
 
+const PREVIEW_SESSION = {
+  user: {
+    id: 'preview-user',
+    email: 'preview@krielstock.local'
+  }
+};
+
 function KStock() {
   // ALL hooks live at the top, before any early return
-  const [session, setSession] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [account, setAccount] = useState(null);
+  const [session, setSession] = useState(PREVIEW_SESSION);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [account, setAccount] = useState({
+    name: 'Preview User',
+    email: 'preview@krielstock.local'
+  });
   const [clients, setClients] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_APP_SETTINGS);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [draftRecipient, setDraftRecipient] = useState('');
-  const [accountEmail, setAccountEmail] = useState(localStorage.getItem('userEmail') || '');
+  const [accountEmail, setAccountEmail] = useState('preview@krielstock.local');
   // const [unreadCount, setUnreadCount] = useState(0);
   const [isSynced, setIsSynced] = useState(false);
 
   const userId = session?.user?.id;
-
-  // Keep the Supabase session as the single source of truth for "signed in"
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthLoading(false);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-    });
-    return () => listener.subscription.unsubscribe();
-  }, []);
 
   useEffect(() => {
     if (session?.user?.email) {
@@ -76,7 +71,10 @@ function KStock() {
       if (inv.error) console.error('Error loading invoices:', inv.error.message);
       if (prefs.error) console.error('Error loading settings:', prefs.error.message);
 
-      setAccount(acc.data || null);
+      setAccount(acc.data || {
+        name: 'Preview User',
+        email: 'preview@krielstock.local'
+      });
       setClients((cl.data || []).map(clientFromDb));
       setInvoices(inv.data || []);
       setSettings({ ...DEFAULT_APP_SETTINGS, ...(prefs.data || {}) });
@@ -84,24 +82,7 @@ function KStock() {
     load();
   }, [userId]);
 
-  /*
-  const refreshUnreadCount = useCallback(async () => {
-    if (!userId) return;
-    const { count, error } = await supabase
-      .from('emails')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_read', false);
-    if (!error) setUnreadCount(count || 0);
-  }, [userId]);
 
-  useEffect(() => {
-    refreshUnreadCount();
-    const interval = setInterval(refreshUnreadCount, 60000);
-    return () => clearInterval(interval);
-  }, [refreshUnreadCount]);
-  */
-
-  // "Synced" = Supabase answers a light query
   useEffect(() => {
     if (!userId) return;
     const checkSync = async () => {
@@ -121,16 +102,13 @@ function KStock() {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    setSession(PREVIEW_SESSION);
+    setAccountEmail(PREVIEW_SESSION.user.email);
     setActiveTab('dashboard');
   };
 
   if (authLoading) {
     return <div className="frame"><p className="subtitle">Loading...</p></div>;
-  }
-
-  if (!session) {
-    return <Signin onSigninSuccess={() => {}} setAccountEmail={setAccountEmail} />;
   }
 
   return (
@@ -160,14 +138,6 @@ function KStock() {
             <button className={activeTab === 'invoice-page' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoice-page')}>📑 Invoice Page</button>
             <button className={activeTab === 'returns' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('returns')}>↩️ Returns</button>
             <button className={activeTab === 'orders' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('orders')}>📦 Orders</button>
-            <button className={activeTab === 'email' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('email')}>
-              📧 Email
-              {/* {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>} */}
-            </button>
-            <button className={activeTab === 'whatsapp' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('whatsapp')}>
-               WhatsApp
-            </button>
-
           </nav>
           <div className="sidebar-footer">
             <button className={activeTab === 'settings' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('settings')}>⚙️ Settings</button>
@@ -194,9 +164,6 @@ function KStock() {
         )}
         {activeTab === 'returns' && <Returns />}
         {activeTab === 'orders' && <Order />}
-        {activeTab === 'email' && (
-          <Email accountEmail={accountEmail} draftRecipient={draftRecipient} />
-        )}
         {activeTab === 'settings' && <Settings />}
         {activeTab === 'account' && (
           <Account
