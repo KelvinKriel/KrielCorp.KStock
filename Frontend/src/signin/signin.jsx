@@ -3,7 +3,7 @@ import { supabase } from '../../supabaseClient';
 import './signin.css';
 
 function Signin({ onSigninSuccess, setAccountEmail }) {
-  const [isSignUp, setIsSignUp] = useState(true);
+  const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [newAccount, setNewAccount] = useState({
     name: '',
