@@ -6,9 +6,16 @@ export const DEFAULT_APP_SETTINGS = {
   stock_threshold: ''
 };
 
+// KStock.jsx fills this with everything useSettings() returns,
+// so any screen can read settings with useAppSettings().
 export const AppSettingsContext = createContext({
   settings: DEFAULT_APP_SETTINGS,
-  setSettings: () => {}
+  loading: false,
+  error: '',
+  saveSettings: async () => false,
+  exportData: async () => null,
+  importData: async () => false,
+  deleteAllData: async () => false
 });
 
 export const useAppSettings = () => useContext(AppSettingsContext);

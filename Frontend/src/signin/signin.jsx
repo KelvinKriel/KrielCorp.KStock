@@ -1,115 +1,76 @@
 import React, { useState } from 'react';
-import { supabase } from '../../supabaseClient';
+import { useAuth } from '../Auth/useAuth.js';
 import './signin.css';
 
-function Signin({ onSigninSuccess, setAccountEmail }) {
+function Signin() {
+  const { signIn, signUp, error } = useAuth();
+
+  // state
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [newAccount, setNewAccount] = useState({
+  const [notice, setNotice] = useState('');
+  const [formError, setFormError] = useState('');
+  const [form, setForm] = useState({
     name: '',
     email: localStorage.getItem('userEmail') || '',
     password: ''
   });
 
+  // handlers
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setNewAccount({ ...newAccount, [name]: value });
+    setForm({ ...form, [name]: value });
   };
 
-  const finishLogin = async (user) => {
-    // The account row is created by a database trigger on sign-up
-    const { data: account, error } = await supabase
-      .from('account')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (setAccountEmail) setAccountEmail(user.email);
-    localStorage.setItem('userEmail', user.email);
-    if (onSigninSuccess) onSigninSuccess(account);
-  };
-
-  // ---------------- SIGN UP ----------------
   const handleSignUpSubmit = async (e) => {
     e.preventDefault();
+    setNotice('');
+    setFormError('');
 
-    if (!newAccount.email || !newAccount.password) {
-      alert('Please provide both email and password.');
+    if (!form.email || !form.password) {
+      setFormError('Please provide both email and password.');
       return;
     }
-    if (newAccount.password.length < 6) {
-      alert('Password must be at least 6 characters.');
+    if (form.password.length < 6) {
+      setFormError('Password must be at least 6 characters.');
       return;
     }
 
     setLoading(true);
-    try {
-      // The name travels as metadata; the database trigger copies it into the account table
-      const { data, error } = await supabase.auth.signUp({
-        email: newAccount.email,
-        password: newAccount.password,
-        options: { data: { name: newAccount.name || 'User' } }
-      });
-      if (error) throw error;
+    const result = await signUp(form);
+    setLoading(false);
 
-      // Supabase returns a user with no identities when the email is already registered
-      if (data.user && data.user.identities && data.user.identities.length === 0) {
-        alert('That email is already registered. Please sign in instead.');
-        setIsSignUp(false);
-        return;
-      }
-
-      // Email confirmation is on: there is no session until the link is clicked
-      if (!data.session) {
-        localStorage.setItem('userEmail', newAccount.email);
-        alert('Account created. Check your email to confirm it, then sign in.');
-        setNewAccount({ ...newAccount, password: '' });
-        setIsSignUp(false);
-        return;
-      }
-
-      alert('Sign-up successful!');
-      await finishLogin(data.user);
-    } catch (err) {
-      console.error('Error during sign-up:', err);
-      alert('Could not complete sign-up: ' + err.message);
-    } finally {
-      setLoading(false);
+    if (result === 'already-registered') {
+      setFormError('That email is already registered. Please sign in instead.');
+      setIsSignUp(false);
+    } else if (result === 'confirm-email') {
+      setNotice('Account created. Check your email to confirm it, then sign in.');
+      setForm({ ...form, password: '' });
+      setIsSignUp(false);
     }
+    // "signed-in": nothing to do here, the app switches to the main window by itself
   };
 
-  // ---------------- SIGN IN ----------------
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!newAccount.email || !newAccount.password) return;
+    setNotice('');
+    setFormError('');
+    if (!form.email || !form.password) return;
 
     setLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: newAccount.email,
-        password: newAccount.password
-      });
-      if (error) throw error;
-
-      await finishLogin(data.user);
-    } catch (err) {
-      console.error('Error during sign-in:', err);
-      if (err.message && err.message.toLowerCase().includes('not confirmed')) {
-        alert('Please confirm your email first. Check your inbox for the confirmation link.');
-      } else {
-        alert('Failed to sign in: ' + err.message);
-      }
-    } finally {
-      setLoading(false);
-    }
+    await signIn(form.email, form.password);
+    setLoading(false);
   };
+
+  const shownError = formError || error;
 
   return (
     <div className="main-frame">
       <h2>{isSignUp ? 'Create Account' : 'Sign In'}</h2>
       <p className="subtitle">{isSignUp ? 'Sign up for KrielStock' : 'Sign in to KrielStock'}</p>
+
+      {shownError && <p role="alert" className="form-error">{shownError}</p>}
+      {notice && <p className="form-notice">{notice}</p>}
 
       <form className="signup-frame" onSubmit={isSignUp ? handleSignUpSubmit : handleSubmit}>
         <div className="form-grid">
@@ -117,7 +78,7 @@ function Signin({ onSigninSuccess, setAccountEmail }) {
             <input
               type="text"
               name="name"
-              value={newAccount.name}
+              value={form.name}
               placeholder="Username"
               onChange={handleInputChange}
               required
@@ -127,7 +88,7 @@ function Signin({ onSigninSuccess, setAccountEmail }) {
           <input
             type="email"
             name="email"
-            value={newAccount.email}
+            value={form.email}
             placeholder="Enter Email"
             onChange={handleInputChange}
             required
@@ -136,29 +97,6 @@ function Signin({ onSigninSuccess, setAccountEmail }) {
           <input
             type="password"
             name="password"
-            value={newAccount.password}
+            value={form.password}
             placeholder="Enter Password"
             onChange={handleInputChange}
-            required
-          />
-
-          <button type="submit" className="primary-btn" disabled={loading}>
-            {loading ? 'Please wait...' : isSignUp ? 'Sign Up' : 'Login'}
-          </button>
-        </div>
-      </form>
-
-      <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-        <button
-          type="button"
-          onClick={() => setIsSignUp(!isSignUp)}
-          style={{ background: 'none', border: 'none', color: '#007bff', cursor: 'pointer', textDecoration: 'underline' }}
-        >
-          {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export default Signin;
