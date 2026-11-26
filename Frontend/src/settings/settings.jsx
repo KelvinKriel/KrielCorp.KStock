@@ -1,21 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppSettings } from './settingsContext';
 import './settings.css';
 
-const defaultForm = { currency: 'R', profitmargin: '', stockThreshold: '' };
-
-// The settings themselves are loaded once by useSettings() in KStock.jsx
-// and shared with every screen, so the currency changes everywhere at once.
 function Settings() {
   const { settings, error, saveSettings, exportData, importData, deleteAllData } = useAppSettings();
-
-  // state
-  const [isOpen, setIsOpen] = useState(false);
+  const [form, setForm] = useState({ currency: 'R', profitmargin: '', stockThreshold: '' });
   const [notice, setNotice] = useState('');
-  const [fileError, setFileError] = useState('');
-  const [form, setForm] = useState(defaultForm);
 
-  // fill the form when the saved settings arrive
   useEffect(() => {
     setForm({
       currency: settings.currency || 'R',
@@ -24,72 +15,53 @@ function Settings() {
     });
   }, [settings]);
 
-  // handlers
-  const handleSettingsChange = (e) => {
-    const { name, value } = e.target;
-    setForm({ ...form, [name]: value });
-  };
-
-  const handleSettingsSubmit = async (e) => {
+  const change = (e) => setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
+  const submit = async (e) => {
     e.preventDefault();
-    setNotice('');
-    setFileError('');
     const ok = await saveSettings({
       currency: form.currency,
       profitmargin: form.profitmargin,
       stock_threshold: form.stockThreshold
     });
-    if (ok) setNotice('Settings successfully updated and saved!');
+    if (ok) setNotice('Settings saved.');
   };
 
-  const handleExportData = async () => {
-    setNotice('');
-    setFileError('');
-    const exported = await exportData();
-    if (!exported) return;
-
-    // turn the data into a file and download it
-    const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'KrielStock_Data_Export.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
+  const exportFile = async () => {
+    const data = await exportData();
+    if (!data) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'KrielStock_Data_Export.json';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleImportData = async () => {
-    setNotice('');
-    setFileError('');
-    try {
-      const [fileHandle] = await window.showOpenFilePicker({
-        types: [{ description: 'KrielStock export', accept: { 'application/json': ['.json'] } }],
-        excludeAcceptAllOption: true,
-        multiple: false
-      });
-
-      const file = await fileHandle.getFile();
-      const parsed = JSON.parse(await file.text());
-
-      const ok = await importData(parsed);
-      if (ok) setNotice('Data imported. Reload the page to see everything.');
-    } catch (err) {
-      // closing the file picker is not an error
-      if (err.name !== 'AbortError') setFileError('Error importing file: ' + err.message);
+  const deleteData = async () => {
+    if (window.confirm('Delete all application data?')) {
+      if (await deleteAllData()) setNotice('All data deleted.');
     }
   };
 
-  const handleDeleteAllData = async () => {
-    setNotice('');
-    setFileError('');
-    const ok = await deleteAllData();
-    if (ok) {
-      setNotice('All your data was deleted. Reload the page to refresh.');
-      setForm(defaultForm);
-      setIsOpen(false);
-    }
-  };
+  return (
+    <div className="frame">
+      <h2>Settings</h2>
+      {error && <p className="form-error">{error}</p>}
+      {notice && <p className="form-notice">{notice}</p>}
+      <form className="settings-insert-form" onSubmit={submit}>
+        <div className="form-grid">
+          <input name="currency" value={form.currency} onChange={change} placeholder="Currency" />
+          <input name="profitmargin" value={form.profitmargin} onChange={change} placeholder="Default Profit Margin" />
+          <input name="stockThreshold" value={form.stockThreshold} onChange={change} placeholder="Stock Threshold" />
+        </div>
+        <button className="primary-btn" type="submit">Save Settings</button>
+      </form>
+      <div className="settings-actions">
+        <button className="primary-btn" type="button" onClick={exportFile}>Export Data</button>
+        <button className="cancel-btn" type="button" onClick={deleteData}>Delete All Data</button>
+      </div>
+    </div>
+  );
+}
 
-  const shownError = fileError || error;
+export default Settings;

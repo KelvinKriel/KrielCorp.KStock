@@ -69,19 +69,20 @@ function KStock() {
           </div>
         </aside>
         <div className="Tab-Containers">
-          <bside className="Tabs-right">
-            {activeTab === 'dashboard'}
-            {activeTab === 'stock'}
-            {activeTab === 'clients'}
-            {activeTab === 'suppliers'}
-            {activeTab === 'invoice-page'}
-            {activeTab === 'returns'}
-            {activeTab === 'account'}
-            {activeTab === 'settings'}
-            {activeTab === 'SignOut'}
-          </bside>
+          <aside className="Tabs-right">
+            {activeTab === 'dashboard' && <Dashboard />}
+            {activeTab === 'stock' && <Stock />}
+            {activeTab === 'clients' && <Clients setActiveTab={setActiveTab} setDraftRecipient={setDraftRecipient} />}
+            {activeTab === 'suppliers' && <Suppliers />}
+            {activeTab === 'invoice-page' && <InvoicePage />}
+            {activeTab === 'returns' && <Returns />}
+            {activeTab === 'account' && <Account />}
+            {activeTab === 'settings' && <Settings />}
+          </aside>
         </div>
       </div>
     </AppSettingsContext.Provider>
   );
 }
+
+export default KStock;

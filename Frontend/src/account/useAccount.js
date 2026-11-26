@@ -87,3 +87,8 @@ export function useAccount() {
     const { data } = await supabase.from(TABLE).select("*").eq("id", account.id).single();
     if (data) setAccount(data);
     setNotice("Payment confirmed! Monthly subscription active.");
+    return true;
+  };
+
+  return { account, loading, error, notice, saveAccount, markPaid };
+}

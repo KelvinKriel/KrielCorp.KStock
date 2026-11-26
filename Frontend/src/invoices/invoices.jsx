@@ -1,81 +1,95 @@
 import React, { useState } from 'react';
 import { useInvoices } from './useInvoices.js';
 import { useClients } from '../clients/useClients.js';
-import { formatMoney, useAppSettings } from '../settings/settingsContext';
+import { useAppSettings, formatMoney } from '../settings/settingsContext';
 import './invoices.css';
 
-const emptyInvoice = {
-  invoiceId: '',
-  companyName: '',
-  company_id: '',
-  clientName: '',
-  clientId: '',
-  invoiceDate: '',
-  dueDate: '',
-  items: [],
-  status: 'pending',
-  receiveStatus: 'pending'
-};
-
-const normalizeCompanyName = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-
-const findCompanyId = (companyName, invoices, clients = []) => {
-  const normalizedName = normalizeCompanyName(companyName);
-  if (!normalizedName) return '';
-
-  const client = clients.find((c) => normalizeCompanyName(c.company) === normalizedName && String(c.company_id ?? '').trim());
-  if (client) return String(client.company_id).trim();
-
-  const invoice = invoices.find((item) =>
-    normalizeCompanyName(item.company_name) === normalizedName && String(item.company_id ?? '').trim()
-  );
-  return invoice?.company_id == null ? '' : String(invoice.company_id).trim();
-};
-
-const getItemQuantity = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
+const blankInvoice = () => ({
+  invoiceId: '', clientName: '', clientId: '', companyName: '', companyId: '',
+  invoiceDate: new Date().toISOString().slice(0, 10), dueDate: '',
+  items: [], status: 'pending', receiveStatus: 'pending'
+});
 
 function Invoices() {
-  const { invoices, stockList, error, saveInvoice, deleteInvoice } = useInvoices({ withStock: true });
+  const { invoices, loading, error, saveInvoice, deleteInvoice } = useInvoices();
   const { clients } = useClients();
   const { settings } = useAppSettings();
-
-  // state
-  const [newInvoice, setNewInvoice] = useState(emptyInvoice);
-  const [customInputs, setCustomInputs] = useState({ id: '', name: '', price: '', details: '' });
-  const [selectedStockItem, setSelectedStockItem] = useState('');
-  const [currentItemQty, setCurrentItemQty] = useState('1');
-  const [currentOptionalDetails, setCurrentOptionalDetails] = useState('');
-  const [showStockWarning, setShowStockWarning] = useState(false);
-  const [unmatchedProductQuery, setUnmatchedProductQuery] = useState('');
-  const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [form, setForm] = useState(blankInvoice());
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [editingInvoiceId, setEditingInvoiceId] = useState(null);
-  const [notice, setNotice] = useState('');
+  const [search, setSearch] = useState('');
 
-  const formatCurrency = (amount) => formatMoney(settings.currency, amount);
+  const change = (e) => setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.invoiceId.trim()) return;
+    setSaving(true);
+    const saved = await saveInvoice({
+      invoice_id: form.invoiceId,
+      client_name: form.clientName,
+      client_id: form.clientId,
+      company_name: form.companyName,
+      company_id: form.companyId,
+      invoice_date: form.invoiceDate,
+      due_date: form.dueDate,
+      items: form.items,
+      status: form.status,
+      receive_status: form.receiveStatus
+    }, editingId);
+    setSaving(false);
+    if (saved) { setEditingId(null); setForm(blankInvoice()); }
+  };
+  const edit = (row) => {
+    setEditingId(row.id);
+    setForm({
+      invoiceId: row.invoice_id || '', clientName: row.client_name || '', clientId: row.client_id || '',
+      companyName: row.company_name || '', companyId: row.company_id || '',
+      invoiceDate: row.invoice_date || '', dueDate: row.due_date || '',
+      items: row.items || [], status: row.status || 'pending', receiveStatus: row.receive_status || 'pending'
+    });
+  };
+  const remove = async (row) => {
+    if (window.confirm(`Delete invoice "${row.invoice_id}"?`)) await deleteInvoice(row.id);
+  };
+  const visible = invoices.filter((row) =>
+    [row.invoice_id, row.client_name, row.company_name, row.status]
+      .some((value) => String(value || '').toLowerCase().includes(search.toLowerCase()))
+  );
 
-  // handlers
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    const normalizedValue = value.trim().toLowerCase();
-    setNotice('');
+  return (
+    <div className="frame">
+      <h2>Client Invoices</h2>
+      {error && <p className="error-text">{error}</p>}
+      <form className="invoice-insert-form" onSubmit={submit}>
+        <div className="form-grid">
+          <input name="invoiceId" value={form.invoiceId} onChange={change} placeholder="Invoice ID" required />
+          <input name="clientName" list="clientNames" value={form.clientName} onChange={change} placeholder="Client Name" />
+          <datalist id="clientNames">{clients.map((client) => <option key={client.dbId} value={client.name} />)}</datalist>
+          <input name="companyName" value={form.companyName} onChange={change} placeholder="Company" />
+          <input name="invoiceDate" type="date" value={form.invoiceDate} onChange={change} />
+          <input name="dueDate" type="date" value={form.dueDate} onChange={change} />
+          <select name="status" value={form.status} onChange={change}><option value="pending">Pending</option><option value="paid">Paid</option></select>
+        </div>
+        <button className="primary-btn" type="submit" disabled={saving}>{saving ? 'Saving...' : editingId ? 'Update Invoice' : 'Add Invoice'}</button>
+      </form>
+      <input className="table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search invoices" />
+      <div className="table-container">
+        <table className="data-table">
+          <thead><tr><th>Invoice</th><th>Client</th><th>Company</th><th>Status</th><th>Total</th><th>Actions</th></tr></thead>
+          <tbody>
+            {loading ? <tr><td className="empty-table" colSpan="6">Loading...</td></tr> :
+              visible.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.invoice_id}</td><td>{row.client_name}</td><td>{row.company_name}</td><td>{row.status}</td>
+                  <td>{formatMoney(settings.currency, row.total)}</td>
+                  <td><button className="action-btn" type="button" onClick={() => edit(row)}>Edit</button><button className="action-btn delete" type="button" onClick={() => remove(row)}>Delete</button></td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
-    if (name === 'clientName' || name === 'clientId') {
-      const matchedClient = clients.find((client) => {
-        const clientValue = name === 'clientName' ? client.name : client.clientId;
-        return String(clientValue || '').trim().toLowerCase() === normalizedValue;
-      });
-
-      if (matchedClient) {
-        const companyName = matchedClient.company || '';
-        const companyId = matchedClient.companyId || findCompanyId(companyName, invoices, clients);
-        setNewInvoice((current) => ({
-          ...current,
-          clientName: matchedClient.name,
-          clientId: matchedClient.clientId,
-          companyName,
-          companyId
-        }));
-      } else {
-        setNewInvoice((current) => ({
+export default Invoices;

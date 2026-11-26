@@ -1,78 +1,85 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useReturns } from './useReturns.js';
-import { formatMoney, useAppSettings } from '../settings/settingsContext';
+import { useAppSettings, formatMoney } from '../settings/settingsContext';
 import './returns.css';
 
-const REASONS = ['Faulty / damaged', 'Wrong item sent', 'Not as described', 'Ordered by mistake', 'Other'];
-const CONDITIONS = ['Resellable', 'Damaged'];
-const STATUSES = ['Pending', 'Approved', 'Received', 'Refunded', 'Rejected'];
-
-const pad = (n) => String(n).padStart(2, '0');
-const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
-const getItemQty = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
-
-// RET-001, RET-002 ... one higher than the biggest number already used
-const nextReturnId = (rows) => {
-  const biggest = rows.reduce((max, r) => {
-    const n = parseInt(String(r.return_id ?? '').replace(/\D/g, ''), 10);
-    return Number.isFinite(n) ? Math.max(max, n) : max;
-  }, 0);
-  return `RET-${String(biggest + 1).padStart(3, '0')}`;
-};
-
-const blankReturn = (rows = []) => ({
-  return_id: nextReturnId(rows),
-  invoice_id: '',
-  client_id: '',
-  client_name: '',
-  product_id: '',
-  product_name: '',
-  qty: '1',
-  reason: '',
-  condition: 'Resellable',
-  restock: true,
-  refund_amount: '',
-  return_date: todayISO(),
-  status: 'Pending'
+const blankReturn = () => ({
+  return_id: '', invoice_id: '', client_id: '', client_name: '', product_id: '',
+  product_name: '', qty: '1', reason: '', condition: 'Resellable', restock: true,
+  refund_amount: '', return_date: new Date().toISOString().slice(0, 10), status: 'Pending'
 });
 
 function Returns() {
-  const { returns, invoices, clients, stockIds, loading, error, saveReturn, deleteReturn } = useReturns();
+  const { returns, loading, error, saveReturn, deleteReturn } = useReturns();
   const { settings } = useAppSettings();
-  const money = (amount) => formatMoney(settings.currency, amount);
-
-  // state
-  const [newReturn, setNewReturn] = useState(blankReturn());
-  const [itemIndex, setItemIndex] = useState(''); // which line of the chosen invoice is being returned
-  const [editingId, setEditingId] = useState(null); // database id of the return being edited
+  const [form, setForm] = useState(blankReturn());
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [search, setSearch] = useState('');
 
-  // once the returns have loaded, suggest the next Return ID
-  useEffect(() => {
-    if (!loading) setNewReturn(blankReturn(returns));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading]);
-
-  // derived
-  const editingRow = returns.find((r) => r.id === editingId) || null;
-  const locked = Boolean(editingRow?.restocked); // already added back to stock: product, qty, condition are fixed
-
-  // the chosen invoice and its lines
-  const selectedInvoice = invoices.find((inv) => inv.invoice_id === newReturn.invoice_id) || null;
-  const invoiceItems = Array.isArray(selectedInvoice?.items) ? selectedInvoice.items : [];
-  const selectedItem = itemIndex === '' ? null : invoiceItems[Number(itemIndex)] || null;
-
-  // Once a client is typed or picked, the invoice list narrows to that client's invoices
-  const clientIdKey = newReturn.client_id.trim().toLowerCase();
-  const clientNameKey = newReturn.client_name.trim().toLowerCase();
-  const invoicesOfClient = invoices.filter((inv) =>
-    clientIdKey
-      ? String(inv.client_id ?? '').trim().toLowerCase() === clientIdKey
-      : String(inv.client_name ?? '').trim().toLowerCase() === clientNameKey
+  const change = (e) => {
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setForm((current) => ({ ...current, [e.target.name]: value }));
+  };
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.return_id.trim()) return;
+    setSaving(true);
+    const saved = await saveReturn(form, editingId);
+    setSaving(false);
+    if (saved) { setEditingId(null); setForm(blankReturn()); }
+  };
+  const edit = (row) => { setEditingId(row.id); setForm({ ...blankReturn(), ...row }); };
+  const remove = async (row) => {
+    if (window.confirm(`Delete return "${row.return_id}"?`)) await deleteReturn(row.id);
+  };
+  const visible = returns.filter((row) =>
+    [row.return_id, row.client_name, row.product_name, row.status]
+      .some((value) => String(value || '').toLowerCase().includes(search.toLowerCase()))
   );
+
+  return (
+    <div className="frame">
+      <h2>Returns</h2>
+      {error && <p className="error-text">{error}</p>}
+      <form className="return-insert-form" onSubmit={submit}>
+        <div className="form-grid">
+          <input name="return_id" value={form.return_id} onChange={change} placeholder="Return ID" required />
+          <input name="invoice_id" value={form.invoice_id} onChange={change} placeholder="Invoice ID" />
+          <input name="client_name" value={form.client_name} onChange={change} placeholder="Client Name" />
+          <input name="product_name" value={form.product_name} onChange={change} placeholder="Product" />
+          <input name="qty" type="number" min="1" value={form.qty} onChange={change} placeholder="Quantity" />
+          <input name="reason" value={form.reason} onChange={change} placeholder="Reason" />
+          <input name="refund_amount" value={form.refund_amount} onChange={change} placeholder="Refund Amount" />
+          <input name="return_date" type="date" value={form.return_date} onChange={change} />
+          <select name="condition" value={form.condition} onChange={change}>
+            <option>Resellable</option><option>Damaged</option>
+          </select>
+          <select name="status" value={form.status} onChange={change}>
+            {['Pending', 'Approved', 'Received', 'Refunded', 'Rejected'].map((status) => <option key={status}>{status}</option>)}
+          </select>
+          <label><input name="restock" type="checkbox" checked={form.restock} onChange={change} /> Restock item</label>
+        </div>
+        <button className="primary-btn" type="submit" disabled={saving}>{saving ? 'Saving...' : editingId ? 'Update Return' : 'Add Return'}</button>
+      </form>
+      <input className="table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search returns" />
+      <div className="table-container">
+        <table className="data-table">
+          <thead><tr><th>Return</th><th>Client</th><th>Product</th><th>Qty</th><th>Refund</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {loading ? <tr><td className="empty-table" colSpan="7">Loading...</td></tr> :
+              visible.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.return_id}</td><td>{row.client_name}</td><td>{row.product_name}</td><td>{row.qty}</td>
+                  <td>{formatMoney(settings.currency, row.refund_amount)}</td><td>{row.status}</td>
+                  <td><button className="action-btn" type="button" onClick={() => edit(row)}>Edit</button><button className="action-btn delete" type="button" onClick={() => remove(row)}>Delete</button></td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export default Returns;

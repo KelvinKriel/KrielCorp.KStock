@@ -83,4 +83,6 @@ export function useSettings() {
     setSettings(DEFAULT_APP_SETTINGS);
     return true;
   };
+
+  return { settings, loading, error, saveSettings, exportData, importData, deleteAllData };
 }

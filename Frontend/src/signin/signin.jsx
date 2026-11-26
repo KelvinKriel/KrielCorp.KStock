@@ -100,3 +100,29 @@ function Signin() {
             value={form.password}
             placeholder="Enter Password"
             onChange={handleInputChange}
+            required
+          />
+
+          <button className="primary-btn" type="submit" disabled={loading}>
+            {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
+          </button>
+        </div>
+      </form>
+
+      <button
+        type="button"
+        className="auth-switch-btn"
+        onClick={() => {
+          setIsSignUp((current) => !current);
+          setNotice('');
+          setFormError('');
+          setForm((current) => ({ ...current, password: '' }));
+        }}
+      >
+        {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
+      </button>
+    </div>
+  );
+}
+
+export default Signin;

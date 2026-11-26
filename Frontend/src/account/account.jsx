@@ -1,89 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../Auth/useAuth.js';
 import { useAccount } from './useAccount.js';
 import './account.css';
 
-// derived from the account row: paid or not, and how many grace days are left
-const getSubscription = (account) => {
-  if (!account) {
-    return { isPaid: true, dueDate: '', graceDaysLeft: 7, status: 'Paid' };
-  }
-  const isPaid = account.is_paid ?? true;
-  const dueDate = account.due_date || '';
-  const diffDays = dueDate ? Math.floor((Date.now() - new Date(dueDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
-  const graceDaysLeft = Math.min(7, Math.max(0, 7 - diffDays));
-
-  let status = 'Paid';
-  if (!isPaid) status = graceDaysLeft > 0 ? 'Grace Period' : 'Unpaid';
-
-  return { isPaid, dueDate, graceDaysLeft, status };
-};
-
 function Account() {
   const { user } = useAuth();
   const { account, loading, error, notice, saveAccount, markPaid } = useAccount();
-
-  // state
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [form, setForm] = useState({ name: '', email: user?.email || '', newPassword: '' });
   const [saving, setSaving] = useState(false);
 
-  const subscription = getSubscription(account);
-
-  // fill the form when the account row arrives
   useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      name: account?.name || prev.name,
-      email: user?.email || account?.email || prev.email
+    setForm((current) => ({
+      ...current,
+      name: account?.name || current.name,
+      email: user?.email || account?.email || current.email
     }));
   }, [account, user?.email]);
 
-  // warn about unpaid subscriptions when the tab opens
-  useEffect(() => {
-    if (account && !subscription.isPaid) setShowPaymentModal(true);
-  }, [account, subscription.isPaid]);
-
-  if (loading) return <p>Loading...</p>;
-
-  // handlers
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setForm({ ...form, [name]: value });
-  };
-
-  const handleSaveAccount = async (e) => {
+  const change = (e) => setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
+  const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     const ok = await saveAccount(form);
     setSaving(false);
-    if (ok) setForm((prev) => ({ ...prev, newPassword: '' }));
+    if (ok) setForm((current) => ({ ...current, newPassword: '' }));
   };
 
-  const handleMarkAsPaid = async () => {
-    const ok = await markPaid();
-    if (ok) setShowPaymentModal(false);
-  };
+  if (loading) return <p>Loading account...</p>;
 
   return (
     <div className="frame">
-      <div className="account-header">
-        <div>
-          <h2>Account Settings</h2>
-          <p className="subtitle">Manage account details and subscription status.</p>
-        </div>
-
-        <div className="subscription-badge-container">
-          <span className="badge-label">Monthly Status:</span>
-          <span className={`payment-badge ${subscription.status.toLowerCase().replace(' ', '-')}`}>
-            {subscription.status === 'Paid' && '✔ Paid & Active'}
-            {subscription.status === 'Grace Period' && `⚠ Unpaid (${subscription.graceDaysLeft} Days Grace)`}
-            {subscription.status === 'Unpaid' && '❌ Subscription Expired'}
-          </span>
-        </div>
-      </div>
-
+      <h2>Account Settings</h2>
       {error && <p role="alert" className="form-error">{error}</p>}
       {notice && <p className="form-notice">{notice}</p>}
+      <form className="account-insert-form" onSubmit={submit}>
+        <div className="form-grid">
+          <input name="name" value={form.name} onChange={change} placeholder="Name" />
+          <input name="email" type="email" value={form.email} onChange={change} placeholder="Email" />
+          <input name="newPassword" type="password" value={form.newPassword} onChange={change} placeholder="New password" />
+        </div>
+        <button className="primary-btn" type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save Account'}
+        </button>
+      </form>
+      <button className="primary-btn" type="button" onClick={markPaid}>Mark Subscription Paid</button>
+    </div>
+  );
+}
 
-      <form className="account-insert-form" onSubmit={handleSaveAccount}>
+export default Account;
