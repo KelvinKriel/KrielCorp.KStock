@@ -5,7 +5,7 @@ import Stock from '../stock/stock';
 import Clients from '../clients/clients';
 import Settings from '../settings/settings';
 import Returns from '../returns/returns';
-import Order from '../orders/order';
+import Order from '../orders/order.jsx';
 import InvoicePage from '../InvoicePage/InvoicePage';
 import Suppliers from '../suppliers/suppliers';
 import { AppSettingsContext } from '../settings/settingsContext';
@@ -60,26 +60,29 @@ function KStock() {
               <button className={activeTab === 'suppliers' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('suppliers')}>🤝 Suppliers</button>
               <button className={activeTab === 'invoice-page' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('invoice-page')}>📑 Invoice Page</button>
               <button className={activeTab === 'returns' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('returns')}>↩️ Returns</button>
+              <button className={activeTab === 'orders' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('orders')}>📦 Orders</button>
             </nav>
-            <nav className="sidebar-bottom">
+            <div className="sidebar-footer">
+              <button className={activeTab === 'settings' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('settings')}>⚙️ Settings</button>
               <button className={activeTab === 'account' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('account')}>👤 Account</button>
-              <button className={activeTab === 'settings' ? 'nav-btn active' : 'nav-btn'} onClick={() => handleTabChange('settings')}>⚙ Settings</button>
-              <button className={activeTab === 'SignOut' ? 'nav-btn active': 'nav-btn'} onClick={() => handleSignOut(account)}>❌ Sign Out</button>
-            </nav>
+              <button className="nav-btn" onClick={handleSignOut}>🚪 Sign Out</button>
+            </div>
           </div>
         </aside>
-        <div className="Tab-Containers">
-          <aside className="Tabs-right">
-            {activeTab === 'dashboard' && <Dashboard />}
-            {activeTab === 'stock' && <Stock />}
-            {activeTab === 'clients' && <Clients setActiveTab={setActiveTab} setDraftRecipient={setDraftRecipient} />}
-            {activeTab === 'suppliers' && <Suppliers />}
-            {activeTab === 'invoice-page' && <InvoicePage />}
-            {activeTab === 'returns' && <Returns />}
-            {activeTab === 'account' && <Account />}
-            {activeTab === 'settings' && <Settings />}
-          </aside>
-        </div>
+
+        <main className="main-content">
+          {activeTab === 'dashboard' && <Dashboard />}
+          {activeTab === 'stock' && <Stock />}
+          {activeTab === 'clients' && (
+            <Clients setActiveTab={handleTabChange} setDraftRecipient={setDraftRecipient} />
+          )}
+          {activeTab === 'suppliers' && <Suppliers />}
+          {activeTab === 'invoice-page' && <InvoicePage />}
+          {activeTab === 'returns' && <Returns />}
+          {activeTab === 'orders' && <Order />}
+          {activeTab === 'settings' && <Settings />}
+          {activeTab === 'account' && <Account />}
+        </main>
       </div>
     </AppSettingsContext.Provider>
   );

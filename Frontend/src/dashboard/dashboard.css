@@ -3,13 +3,13 @@
 .frame h2 {
   font-size: 24px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text);
   margin-bottom: 4px;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 24px;
 }
 
@@ -22,8 +22,8 @@
 
 /* Widget Card */
 .widget-card {
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: var(--navy-800);
+  border: 1px solid var(--navy-700);
   border-radius: 12px;
   padding: 20px;
   display: flex;
@@ -34,27 +34,27 @@
 }
 
 .widget-card:hover {
-  border-color: #475569;
+  border-color: var(--navy-600);
   transform: translateY(-2px);
 }
 
 .widget-card h3 {
   font-size: 15px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 8px;
 }
 
 .stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text);
   margin-bottom: 12px;
 }
 
 .stat-sub {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-dim);
 }
 
 .chart-content {
@@ -66,7 +66,7 @@
 .progress-bar-container {
   width: 100%;
   height: 8px;
-  background-color: #0f172a;
+  background-color: var(--navy-950);
   border-radius: 4px;
   overflow: hidden;
   margin-top: 12px;
@@ -74,7 +74,7 @@
 
 .progress-fill {
   height: 100%;
-  background-color: #3b82f6;
+  background-color: var(--bronze);
   border-radius: 4px;
 }
 
@@ -109,16 +109,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #0f172a;
+  background-color: var(--navy-950);
   padding: 8px 12px;
   border-radius: 6px;
-  border: 1px solid #334155;
+  border: 1px solid var(--navy-700);
 }
 
 .clients-name {
   font-size: 13px;
   font-weight: 500;
-  color: #f8fafc;
+  color: var(--text);
 }
 
 /* Status Badges */
@@ -151,9 +151,9 @@
 }
 
 .recharts-default-tooltip {
-  background-color: #0f172a !important;
-  border: 1px solid #334155 !important;
+  background-color: var(--navy-950) !important;
+  border: 1px solid var(--navy-700) !important;
   border-radius: 8px !important;
 }
-.recharts-tooltip-label { color: #94a3b8 !important; }
-.recharts-tooltip-item  { color: #f8fafc !important; }
+.recharts-tooltip-label { color: var(--text-muted) !important; }
+.recharts-tooltip-item  { color: var(--text) !important; }

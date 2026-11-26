@@ -3,13 +3,13 @@
 .sinv-window h2 {
   font-size: 24px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text);
   margin-bottom: 4px;
 }
 
 .sinv-window .subtitle {
   font-size: 14px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 16px;
 }
 
@@ -20,11 +20,11 @@
   gap: 12px 24px;
   margin-bottom: 16px;
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sinv-summary strong {
-  color: #f8fafc;
+  color: var(--text);
 }
 
 .sinv-notice {
@@ -39,8 +39,8 @@
 
 /* Form */
 .sinv-form {
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: var(--navy-800);
+  border: 1px solid var(--navy-700);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 24px;
@@ -50,7 +50,7 @@
 .sinv-form h3 {
   font-size: 16px;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--text);
   margin-bottom: 16px;
 }
 
@@ -67,10 +67,10 @@
 .sinv-search {
   width: 100%;
   box-sizing: border-box;
-  background-color: #0f172a;
-  border: 1px solid #334155;
+  background-color: var(--navy-950);
+  border: 1px solid var(--navy-700);
   border-radius: 8px;
-  color: #f8fafc;
+  color: var(--text);
   padding: 10px 12px;
   font-size: 14px;
   font-family: inherit;
@@ -78,14 +78,14 @@
 
 .sinv-form input::placeholder,
 .sinv-search::placeholder {
-  color: #64748b;
+  color: var(--text-dim);
 }
 
 .sinv-form input:focus,
 .sinv-form select:focus,
 .sinv-search:focus {
   outline: none;
-  border-color: #3b82f6;
+  border-color: var(--bronze);
 }
 
 .sinv-form input:disabled,
@@ -104,18 +104,18 @@
   gap: 8px;
   margin-top: 14px;
   font-size: 14px;
-  color: #f8fafc;
+  color: var(--text);
   cursor: pointer;
 }
 
 .sinv-check.disabled {
-  color: #64748b;
+  color: var(--text-dim);
   cursor: not-allowed;
 }
 
 .sinv-hint {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-dim);
   margin: 6px 0 0;
 }
 
@@ -126,7 +126,7 @@
 }
 
 .sinv-actions .primary-btn {
-  background-color: #3b82f6;
+  background-color: var(--bronze);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -137,13 +137,13 @@
 }
 
 .sinv-actions .primary-btn:hover:not(:disabled) {
-  background-color: #2563eb;
+  background-color: var(--bronze-dark);
 }
 
 .sinv-actions .cancel-btn {
   background-color: transparent;
-  color: #94a3b8;
-  border: 1px solid #334155;
+  color: var(--text-muted);
+  border: 1px solid var(--navy-700);
   border-radius: 8px;
   padding: 10px 18px;
   font-size: 14px;
@@ -162,8 +162,8 @@
 
 .sinv-table-wrap {
   overflow-x: auto;
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: var(--navy-800);
+  border: 1px solid var(--navy-700);
   border-radius: 12px;
 }
 
@@ -171,16 +171,16 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  color: #f8fafc;
+  color: var(--text);
 }
 
 .sinv-table th {
   text-align: left;
   padding: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 600;
   white-space: nowrap;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid var(--navy-700);
 }
 
 .sinv-table td {
@@ -194,12 +194,12 @@
 }
 
 .sinv-sub {
-  color: #64748b;
+  color: var(--text-dim);
 }
 
 .sinv-empty {
   text-align: center;
-  color: #64748b;
+  color: var(--text-dim);
   padding: 24px;
 }
 
@@ -219,8 +219,8 @@
 }
 
 .sinv-badge.approved {
-  background-color: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
+  background-color: rgba(184, 121, 62, 0.2);
+  color: var(--bronze-light);
 }
 
 .sinv-badge.received {
@@ -240,9 +240,9 @@
 
 /* Row buttons */
 .sinv-btn {
-  background-color: #0f172a;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background-color: var(--navy-950);
+  color: var(--text);
+  border: 1px solid var(--navy-700);
   border-radius: 6px;
   padding: 5px 10px;
   margin-right: 6px;
@@ -251,7 +251,7 @@
 }
 
 .sinv-btn:hover {
-  border-color: #475569;
+  border-color: var(--navy-600);
 }
 
 .sinv-btn.delete {
@@ -264,7 +264,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sinv-file-row {
@@ -276,14 +276,14 @@
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sinv-file-label input[type='file'] {
-  color: #f8fafc;
+  color: var(--text);
   font-size: 13px;
-  background-color: #0f172a;
-  border: 1px dashed #475569;
+  background-color: var(--navy-950);
+  border: 1px dashed var(--navy-600);
   border-radius: 8px;
   padding: 10px 12px;
 }

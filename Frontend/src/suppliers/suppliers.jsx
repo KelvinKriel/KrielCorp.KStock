@@ -1,77 +1,231 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSuppliers } from './useSuppliers.js';
 import './suppliers.css';
 
-const blankSupplier = () => ({
-  supplier_name: '', supplier_id: '', supplier_email: '', supplier_type: 'Supplier',
-  phone: '', contact_person: '', address: '', payment_terms: '', status: 'Active', notes: ''
+const SUPPLIER_TYPES = ['Supplier', 'Headquarters'];
+const SUPPLIER_STATUSES = ['Active', 'Inactive'];
+
+const slug = (s) => String(s || '').toLowerCase().replace(/\s+/g, '-');
+
+// SUP-001, SUP-002 ... one higher than the biggest number already used
+const nextId = (rows, field, prefix) => {
+  const biggest = rows.reduce((max, r) => {
+    const n = parseInt(String(r[field] ?? '').replace(/\D/g, ''), 10);
+    return Number.isFinite(n) ? Math.max(max, n) : max;
+  }, 0);
+  return `${prefix}-${String(biggest + 1).padStart(3, '0')}`;
+};
+
+const blankSupplier = (rows = []) => ({
+  supplier_name: '',
+  supplier_id: nextId(rows, 'supplier_id', 'SUP'),
+  supplier_email: '',
+  supplier_type: 'Supplier',
+  phone: '',
+  contact_person: '',
+  address: '',
+  payment_terms: '',
+  status: 'Active',
+  notes: ''
 });
 
 function Suppliers() {
   const { suppliers, loading, error, saveSupplier, deleteSupplier, ordersUsing } = useSuppliers();
-  const [form, setForm] = useState(blankSupplier());
-  const [editingId, setEditingId] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState('');
 
-  const change = (e) => setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
-  const submit = async (e) => {
+  // state
+  const [newSupplier, setNewSupplier] = useState(blankSupplier());
+  const [editingSupplierId, setEditingSupplierId] = useState(null);
+  const [savingSupplier, setSavingSupplier] = useState(false);
+  const [supplierSearch, setSupplierSearch] = useState('');
+  const [notice, setNotice] = useState('');
+
+  // once the suppliers have loaded, suggest the next free Supplier ID
+  useEffect(() => {
+    if (!loading) setNewSupplier(blankSupplier(suppliers));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
+  // handlers
+  const handleSupplierInput = (e) => {
+    const { name, value } = e.target;
+    setNewSupplier((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleSupplierSubmit = async (e) => {
     e.preventDefault();
-    if (!form.supplier_name.trim() || !form.supplier_id.trim()) return;
-    setSaving(true);
-    const saved = await saveSupplier(form, editingId);
-    setSaving(false);
-    if (saved) { setEditingId(null); setForm(blankSupplier()); }
+    setNotice('');
+
+    const clean = (v) => String(v ?? '').trim() || null;
+    const payload = {
+      supplier_name: newSupplier.supplier_name.trim(),
+      supplier_id: newSupplier.supplier_id.trim(),
+      supplier_email: clean(newSupplier.supplier_email),
+      supplier_type: newSupplier.supplier_type,
+      phone: clean(newSupplier.phone),
+      contact_person: clean(newSupplier.contact_person),
+      address: clean(newSupplier.address),
+      payment_terms: clean(newSupplier.payment_terms),
+      status: newSupplier.status,
+      notes: clean(newSupplier.notes)
+    };
+    if (!payload.supplier_name || !payload.supplier_id) {
+      alert('Please fill in the supplier name and supplier ID.');
+      return;
+    }
+
+    setSavingSupplier(true);
+    const saved = await saveSupplier(payload, editingSupplierId);
+    setSavingSupplier(false);
+    if (!saved) return;
+
+    const updated = editingSupplierId
+      ? suppliers.map((s) => (s.id === editingSupplierId ? saved : s))
+      : [...suppliers, saved];
+    setNotice(editingSupplierId ? 'Supplier updated.' : 'Supplier saved.');
+    setEditingSupplierId(null);
+    setNewSupplier(blankSupplier(updated));
   };
-  const edit = (row) => { setEditingId(row.id); setForm({ ...blankSupplier(), ...row }); };
-  const remove = async (row) => {
-    const count = ordersUsing(row.supplier_id);
-    if (!window.confirm(count ? `This supplier is used by ${count} order(s). Delete anyway?` : `Delete supplier "${row.supplier_name}"?`)) return;
-    await deleteSupplier(row.id);
+
+  const handleSupplierEdit = (row) => {
+    setEditingSupplierId(row.id);
+    setNotice('');
+    setNewSupplier({
+      supplier_name: row.supplier_name || '',
+      supplier_id: row.supplier_id || '',
+      supplier_email: row.supplier_email || '',
+      supplier_type: row.supplier_type || 'Supplier',
+      phone: row.phone || '',
+      contact_person: row.contact_person || '',
+      address: row.address || '',
+      payment_terms: row.payment_terms || '',
+      status: row.status || 'Active',
+      notes: row.notes || ''
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const visible = suppliers.filter((row) =>
-    [row.supplier_name, row.supplier_id, row.supplier_email, row.status]
-      .some((value) => String(value || '').toLowerCase().includes(search.toLowerCase()))
+
+  const handleSupplierCancel = () => {
+    setEditingSupplierId(null);
+    setNewSupplier(blankSupplier(suppliers));
+  };
+
+  const handleSupplierDelete = async (row) => {
+    const used = ordersUsing(row.supplier_id);
+    const warning = used > 0 ? `\n\n${used} existing order(s) keep this supplier's name.` : '';
+    if (!window.confirm(`Delete supplier "${row.supplier_name}"?${warning}`)) return;
+
+    const ok = await deleteSupplier(row.id);
+    if (ok && editingSupplierId === row.id) {
+      setEditingSupplierId(null);
+      setNewSupplier(blankSupplier(suppliers.filter((s) => s.id !== row.id)));
+    }
+  };
+
+  // derived
+  const normalizedSupplierSearch = supplierSearch.trim().toLowerCase();
+  const filteredSuppliers = suppliers.filter((s) =>
+    [s.supplier_name, s.supplier_id, s.supplier_email, s.supplier_type, s.phone, s.contact_person, s.address, s.payment_terms, s.status]
+      .some((v) => String(v ?? '').toLowerCase().includes(normalizedSupplierSearch))
   );
 
   return (
-    <div className="frame">
+    <div className="frame ord-window">
       <h2>Suppliers</h2>
-      {error && <p className="error-text">{error}</p>}
-      <form className="supplier-insert-form" onSubmit={submit}>
-        <div className="form-grid">
-          <input name="supplier_name" value={form.supplier_name} onChange={change} placeholder="Supplier Name" required />
-          <input name="supplier_id" value={form.supplier_id} onChange={change} placeholder="Supplier ID" required />
-          <input name="supplier_email" type="email" value={form.supplier_email} onChange={change} placeholder="Email" />
-          <input name="phone" value={form.phone} onChange={change} placeholder="Phone" />
-          <input name="contact_person" value={form.contact_person} onChange={change} placeholder="Contact person" />
-          <input name="address" value={form.address} onChange={change} placeholder="Address" />
-          <input name="payment_terms" value={form.payment_terms} onChange={change} placeholder="Payment terms" />
-          <select name="supplier_type" value={form.supplier_type} onChange={change}>
-            <option>Supplier</option><option>Headquarters</option>
-          </select>
-          <select name="status" value={form.status} onChange={change}>
-            <option>Active</option><option>Inactive</option>
-          </select>
-        </div>
-        <button className="primary-btn" type="submit" disabled={saving}>{saving ? 'Saving...' : editingId ? 'Update Supplier' : 'Add Supplier'}</button>
-      </form>
-      <input className="table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search suppliers" />
-      <div className="table-container">
-        <table className="data-table">
-          <thead><tr><th>Name</th><th>ID</th><th>Email</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>
-            {loading ? <tr><td className="empty-table" colSpan="6">Loading...</td></tr> :
-              visible.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.supplier_name}</td><td>{row.supplier_id}</td><td>{row.supplier_email}</td>
-                  <td>{row.phone}</td><td>{row.status}</td>
-                  <td><button className="action-btn" type="button" onClick={() => edit(row)}>Edit</button><button className="action-btn delete" type="button" onClick={() => remove(row)}>Delete</button></td>
-                </tr>
+      <p className="subtitle">Save your suppliers and head office. Orders and supplier invoices pick from this list.</p>
+
+      {error && <p role="alert" className="form-error">{error}</p>}
+      {notice && <p className="ord-notice">{notice}</p>}
+
+      <section className="ord-section">
+        <form className="ord-form" onSubmit={handleSupplierSubmit}>
+          <h4>{editingSupplierId ? '✏️ Edit Supplier' : '➕ Add New Supplier'}</h4>
+          <div className="ord-grid">
+            <input type="text" name="supplier_name" placeholder="Supplier Name" value={newSupplier.supplier_name} onChange={handleSupplierInput} required />
+            <input type="text" name="supplier_id" placeholder="Supplier ID" value={newSupplier.supplier_id} onChange={handleSupplierInput} required />
+            <input type="email" name="supplier_email" placeholder="Supplier Email" value={newSupplier.supplier_email} onChange={handleSupplierInput} />
+            <select name="supplier_type" value={newSupplier.supplier_type} onChange={handleSupplierInput}>
+              {SUPPLIER_TYPES.map((t) => (
+                <option key={t} value={t}>Type: {t}</option>
               ))}
-          </tbody>
-        </table>
-      </div>
+            </select>
+            <input type="text" name="contact_person" placeholder="Contact Person" value={newSupplier.contact_person} onChange={handleSupplierInput} />
+            <input type="text" name="phone" placeholder="Phone Number" value={newSupplier.phone} onChange={handleSupplierInput} />
+            <input type="text" name="address" placeholder="Address" value={newSupplier.address} onChange={handleSupplierInput} />
+            <input type="text" name="payment_terms" placeholder="Payment Terms (e.g. 30 days)" value={newSupplier.payment_terms} onChange={handleSupplierInput} />
+            <select name="status" value={newSupplier.status} onChange={handleSupplierInput}>
+              {SUPPLIER_STATUSES.map((s) => (
+                <option key={s} value={s}>Status: {s}</option>
+              ))}
+            </select>
+            <input type="text" name="notes" placeholder="Notes (optional)" value={newSupplier.notes} onChange={handleSupplierInput} />
+          </div>
+          <div className="ord-actions">
+            <button type="submit" className="primary-btn add-row-btn" disabled={savingSupplier}>
+              {savingSupplier ? 'Saving...' : editingSupplierId ? 'Save Changes' : '+ Save Supplier'}
+            </button>
+            {editingSupplierId && (
+              <button type="button" className="cancel-btn" onClick={handleSupplierCancel} disabled={savingSupplier}>
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <input
+          className="ord-search"
+          type="search"
+          aria-label="Search suppliers"
+          placeholder="Search suppliers by name, ID, email, contact..."
+          value={supplierSearch}
+          onChange={(e) => setSupplierSearch(e.target.value)}
+        />
+
+        <div className="ord-table-wrap">
+          <table className="ord-table suppliers-table">
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Contact</th>
+                <th>Terms</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan="9" className="ord-empty">Loading...</td></tr>
+              ) : filteredSuppliers.length === 0 ? (
+                <tr>
+                  <td colSpan="9" className="ord-empty">
+                    {suppliers.length === 0 ? 'No suppliers saved yet. Use the form above to add one.' : 'No suppliers match your search.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredSuppliers.map((s) => (
+                  <tr key={s.id}>
+                    <td><strong>{s.supplier_name}</strong></td>
+                    <td>{s.supplier_id}</td>
+                    <td><span className={`ord-badge ${slug(s.supplier_type)}`}>{s.supplier_type}</span></td>
+                    <td>{s.supplier_email || '—'}</td>
+                    <td>{s.phone || '—'}</td>
+                    <td>{s.contact_person || '—'}</td>
+                    <td>{s.payment_terms || '—'}</td>
+                    <td><span className={`ord-badge ${slug(s.status)}`}>{s.status}</span></td>
+                    <td>
+                      <button type="button" className="ord-btn" onClick={() => handleSupplierEdit(s)}>Edit</button>
+                      <button type="button" className="ord-btn delete" onClick={() => handleSupplierDelete(s)}>Delete</button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

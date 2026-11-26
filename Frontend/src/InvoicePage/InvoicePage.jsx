@@ -3,10 +3,11 @@ import Invoices from '../invoices/invoices';
 import SupplierInvoices from '../Supplierinvoices/Supplierinvoices';
 import './InvoicePage.css';
 
-// The Invoices tab now has two sections:
-//   Client invoices   - what clients owe you (your existing Invoices.jsx)
-//   Supplier invoices - what you owe suppliers (bills imported from your email)
-function InvoicesPage({ invoices, setInvoices, clients }) {
+// The Invoices tab has two sections:
+//   Client invoices   - what clients owe you (invoices.jsx)
+//   Supplier invoices - what you owe suppliers (Supplierinvoices.jsx)
+// Each section loads its own data with its own use...js hook.
+function InvoicesPage() {
   const [section, setSection] = useState('client');
 
   return (
@@ -32,11 +33,7 @@ function InvoicesPage({ invoices, setInvoices, clients }) {
         </button>
       </div>
 
-      {section === 'client' ? (
-        <Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} />
-      ) : (
-        <SupplierInvoices />
-      )}
+      {section === 'client' ? <Invoices /> : <SupplierInvoices />}
     </div>
   );
 }

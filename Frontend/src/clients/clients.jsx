@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useClients } from './useClients.js';
-import { useAppSettings } from '../settings/settingsContext';
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './clients.css';
 
 const emptyClient = {
@@ -16,9 +16,11 @@ const emptyClient = {
   order: ''
 };
 
-function Clients() {
+function Clients({ setActiveTab, setDraftRecipient }) {
   const { clients, loading, error, addClient, updateClient, deleteClient } = useClients();
   const { settings } = useAppSettings();
+
+  // state
   const [newClient, setNewClient] = useState(emptyClient);
   const [editingIndex, setEditingIndex] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -26,9 +28,11 @@ function Clients() {
 
   const formatPhoneNumber = (value) => {
     const digits = value.replace(/\D/g, '');
-    if (!digits) return '';
-    const remaining = digits.startsWith('27') ? digits.slice(2) : digits;
+    if (digits.length === 0) return '';
+
     let formatted = '+27';
+    const remaining = digits.startsWith('27') ? digits.slice(2) : digits;
+
     if (remaining.length > 0) formatted += ' ' + remaining.slice(0, 2);
     if (remaining.length > 2) formatted += ' ' + remaining.slice(2, 5);
     if (remaining.length > 5) formatted += ' ' + remaining.slice(5, 9);
@@ -37,30 +41,33 @@ function Clients() {
 
   const formatCurrency = (value) => {
     const cleanNum = value.replace(/[^\d]/g, '');
-    if (!cleanNum) return '';
+    if (!cleanNum) return `${settings.currency || 'R'} `;
     return `${settings.currency || 'R'} ${Number(cleanNum).toLocaleString()}`;
   };
 
+  // handlers
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setNewClient((current) => ({
-      ...current,
-      [name]: name === 'phone'
-        ? formatPhoneNumber(value)
-        : name === 'budget'
-          ? formatCurrency(value)
-          : value
-    }));
+    if (name === 'phone') {
+      setNewClient({ ...newClient, phone: formatPhoneNumber(value) });
+    } else if (name === 'budget') {
+      setNewClient({ ...newClient, budget: formatCurrency(value) });
+    } else {
+      setNewClient({ ...newClient, [name]: value });
+    }
   };
 
-  const handleClientSubmit = async (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!newClient.name.trim()) return;
+    if (!newClient.name) return;
+
     setSaving(true);
-    const ok = editingIndex !== null
-      ? await updateClient(clients[editingIndex].dbId, newClient)
-      : await addClient(newClient);
+    const ok =
+      editingIndex !== null
+        ? await updateClient(clients[editingIndex].dbId, newClient)
+        : await addClient(newClient);
     setSaving(false);
+
     if (ok) {
       setEditingIndex(null);
       setNewClient(emptyClient);
@@ -68,13 +75,14 @@ function Clients() {
   };
 
   const handleEditClick = (index) => {
-    setNewClient({ ...clients[index] });
+    setNewClient(clients[index]);
     setEditingIndex(index);
   };
 
   const handleDeleteClick = async (index) => {
     const target = clients[index];
     if (!window.confirm(`Delete client "${target.name}"?`)) return;
+
     const ok = await deleteClient(target.dbId);
     if (ok && editingIndex === index) {
       setEditingIndex(null);
@@ -82,81 +90,126 @@ function Clients() {
     }
   };
 
+  const handleEmailClick = (email) => {
+    setDraftRecipient(email);
+    setActiveTab('email');
+  };
+
+  // derived
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredClients = clients.filter((client) =>
-    [client.name, client.clientId, client.company, client.email, client.phone]
-      .some((value) => String(value || '').toLowerCase().includes(normalizedSearch))
+    [client.name, client.clientId, client.company, client.companyId, client.phone, client.email, client.status, client.budget, client.contract, client.order]
+      .some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
   );
 
   return (
     <div className="frame">
-      <h2>Clients</h2>
-      <p className="subtitle">Edit and add clients here</p>
-      <form className="client-insert-form" onSubmit={handleClientSubmit}>
+      <h2>Clients Management</h2>
+      <p className="subtitle">Insert, edit, and manage client records.</p>
+
+      {error && <p role="alert" className="form-error">{error}</p>}
+
+      <form className="client-insert-form" onSubmit={handleFormSubmit}>
+        <h3>{editingIndex !== null ? '✏️ Edit Client Record' : '➕ Add New Client'}</h3>
         <div className="form-grid">
-          <input name="name" value={newClient.name} onChange={handleInputChange} placeholder="Client Name" required />
-          <input name="clientId" value={newClient.clientId} onChange={handleInputChange} placeholder="Client ID" />
-          <input name="company" value={newClient.company} onChange={handleInputChange} placeholder="Client Company" />
-          <input name="companyId" value={newClient.companyId} onChange={handleInputChange} placeholder="Client Company ID" />
-          <input name="phone" value={newClient.phone} onChange={handleInputChange} placeholder="Client Phone Number" />
-          <input name="email" type="email" value={newClient.email} onChange={handleInputChange} placeholder="Client Email" />
-          <input name="budget" value={newClient.budget} onChange={handleInputChange} placeholder="Client Budget" />
-          <input name="contract" value={newClient.contract} onChange={handleInputChange} placeholder="Client Contract" />
-          <input name="order" value={newClient.order} onChange={handleInputChange} placeholder="Order Number" />
+          <input type="text" name="name" placeholder="Name" value={newClient.name} onChange={handleInputChange} required />
+          <input type="text" name="clientId" placeholder="Client ID" value={newClient.clientId} onChange={handleInputChange} required />
+          <input type="text" name="company" placeholder="Company" value={newClient.company} onChange={handleInputChange} />
+          <input type="text" name="companyId" placeholder="Company ID" value={newClient.companyId} onChange={handleInputChange} />
+          <input type="text" name="phone" placeholder="+27 (Phone Number)" value={newClient.phone} onChange={handleInputChange} />
+          <input type="email" name="email" placeholder="Email Address" value={newClient.email} onChange={handleInputChange} />
           <select name="status" value={newClient.status} onChange={handleInputChange}>
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </select>
+          <input type="text" name="budget" placeholder={`Budget (${settings.currency || 'R'})`} value={newClient.budget} onChange={handleInputChange} />
+          <input type="text" name="contract" placeholder="Contract Type" value={newClient.contract} onChange={handleInputChange} />
+          <input type="text" name="order" placeholder="Order Number" value={newClient.order} onChange={handleInputChange} />
         </div>
         <div className="form-action-buttons">
-          <button className="primary-btn" type="submit" disabled={saving}>
-            {saving ? 'Saving...' : editingIndex !== null ? 'Update Client' : 'Add Client'}
+          <button type="submit" className="primary-btn add-row-btn" disabled={saving}>
+            {saving ? 'Saving...' : editingIndex !== null ? 'Save Changes' : '+ Insert Client Row'}
           </button>
           {editingIndex !== null && (
-            <button className="cancel-btn" type="button" onClick={() => { setEditingIndex(null); setNewClient(emptyClient); }}>
+            <button
+              type="button"
+              className="cancel-btn"
+              onClick={() => {
+                setEditingIndex(null);
+                setNewClient(emptyClient);
+              }}
+            >
               Cancel
             </button>
           )}
         </div>
       </form>
 
-      {error && <p className="error-text">{error}</p>}
       <input
         className="table-search"
         type="search"
+        aria-label="Search clients"
+        placeholder="Search clients by name, ID, company, email..."
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Search clients"
       />
       <div className="table-container wide-table">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Name</th><th>Client ID</th><th>Company</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th>
+              <th>Name</th>
+              <th>Client ID</th>
+              <th>Company</th>
+              <th>Company ID</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Budget</th>
+              <th>Contract Type</th>
+              <th>Order</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="empty-table" colSpan="7">Loading clients...</td></tr>
+              <tr>
+                <td colSpan="11" className="empty-table">Loading...</td>
+              </tr>
             ) : filteredClients.length === 0 ? (
-              <tr><td className="empty-table" colSpan="7">No clients found</td></tr>
-            ) : filteredClients.map((client) => {
-              const index = clients.indexOf(client);
-              return (
-                <tr key={client.dbId || index}>
-                  <td>{client.name}</td>
-                  <td>{client.clientId}</td>
-                  <td>{client.company}</td>
-                  <td>{client.phone}</td>
-                  <td>{client.email}</td>
-                  <td><span className={`badge ${String(client.status).toLowerCase()}`}>{client.status}</span></td>
-                  <td>
-                    <button className="action-btn" type="button" onClick={() => handleEditClick(index)}>Edit</button>
-                    <button className="action-btn delete" type="button" onClick={() => handleDeleteClick(index)}>Delete</button>
-                  </td>
-                </tr>
-              );
-            })}
+              <tr>
+                <td colSpan="11" className="empty-table">
+                  {clients.length === 0 ? 'No clients added yet. Use the form above to add a row.' : 'No clients match your search.'}
+                </td>
+              </tr>
+            ) : (
+              filteredClients.map((client) => {
+                const index = clients.indexOf(client);
+                return (
+                  <tr key={client.dbId || index}>
+                    <td><strong>{client.name}</strong></td>
+                    <td>{client.clientId}</td>
+                    <td>{client.company}</td>
+                    <td>{client.companyId}</td>
+                    <td>{client.phone}</td>
+                    <td>
+                      {client.email && (
+                        <span className="email-link" onClick={() => handleEmailClick(client.email)} title="Click to draft email">
+                          {client.email} ✉️
+                        </span>
+                      )}
+                    </td>
+                    <td><span className={`badge ${(client.status || 'active').toLowerCase()}`}>{client.status}</span></td>
+                    <td>{client.budget ? formatMoney(settings.currency, client.budget) : ''}</td>
+                    <td>{client.contract}</td>
+                    <td>{client.order}</td>
+                    <td>
+                      <button className="action-btn" onClick={() => handleEditClick(index)}>Edit</button>
+                      <button className="action-btn delete" onClick={() => handleDeleteClick(index)}>Delete</button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

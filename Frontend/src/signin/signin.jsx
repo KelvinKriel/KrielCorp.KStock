@@ -103,24 +103,21 @@ function Signin() {
             required
           />
 
-          <button className="primary-btn" type="submit" disabled={loading}>
-            {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
+          <button type="submit" className="primary-btn" disabled={loading}>
+            {loading ? 'Please wait...' : isSignUp ? 'Sign Up' : 'Login'}
           </button>
         </div>
       </form>
 
-      <button
-        type="button"
-        className="auth-switch-btn"
-        onClick={() => {
-          setIsSignUp((current) => !current);
-          setNotice('');
-          setFormError('');
-          setForm((current) => ({ ...current, password: '' }));
-        }}
-      >
-        {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
-      </button>
+      <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+        <button
+          type="button"
+          onClick={() => setIsSignUp(!isSignUp)}
+          style={{ background: 'none', border: 'none', color: '#007bff', cursor: 'pointer', textDecoration: 'underline' }}
+        >
+          {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
+        </button>
+      </div>
     </div>
   );
 }

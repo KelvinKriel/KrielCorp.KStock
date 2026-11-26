@@ -1,75 +1,225 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStock } from './useStock.js';
-import { useAppSettings } from '../settings/settingsContext';
+import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './stock.css';
 
-const blankStock = () => ({
-  name: '', id: '', supplier: '', location: '', buyPrice: '', sellPrice: '',
-  profitPerc: '', receiveDate: '', inStock: '', qty: ''
-});
+const emptyStock = {
+  name: '',
+  id: '',
+  supplier: '',
+  location: '',
+  buyPrice: '',
+  sellPrice: '',
+  profitPerc: '',
+  receiveDate: '',
+  inStock: '',
+  qty: ''
+};
+
+const toNum = (s) => parseFloat(String(s ?? '').replace(/[^\d.]/g, '')) || 0;
+const round2 = (n) => Math.round(n * 100) / 100;
 
 function Stock() {
   const { stock, loading, error, addStock, updateStock, deleteStock } = useStock();
   const { settings } = useAppSettings();
-  const [form, setForm] = useState(blankStock());
+  const currency = settings.currency || 'R';
+  const defaultProfit = String(settings.profitmargin || '').trim();
+
+  // state
+  const [newStock, setNewStock] = useState(() => ({ ...emptyStock, profitPerc: defaultProfit }));
   const [editingIndex, setEditingIndex] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const change = (e) => setForm((current) => ({ ...current, [e.target.name]: e.target.value }));
-  const submit = async (e) => {
+  // start new rows with the default profit % from Settings
+  useEffect(() => {
+    setNewStock((current) => current.profitPerc || editingIndex !== null
+      ? current
+      : { ...current, profitPerc: defaultProfit });
+  }, [defaultProfit, editingIndex]);
+
+  // handlers
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setNewStock((currentStock) => {
+      const updatedStock = { ...currentStock, [name]: value };
+      if (name === 'buyPrice' || name === 'profitPerc') {
+        const buy = toNum(updatedStock.buyPrice);
+        const profitValue = String(updatedStock.profitPerc || defaultProfit).trim();
+        if (buy && profitValue) {
+          const profit = toNum(profitValue);
+          updatedStock.sellPrice = `${currency}${round2(buy + (buy * profit) / 100)}`;
+        }
+      }
+      return updatedStock;
+    });
+  };
+
+  const handleStockSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return;
+    if (!newStock.name) return;
+
+    // work out whichever of sell price / profit % was left blank
+    const buy = toNum(newStock.buyPrice);
+    let profit = toNum(newStock.profitPerc);
+    let sell = toNum(newStock.sellPrice);
+    if (!sell && buy && profit) sell = round2(buy + (buy * profit) / 100);
+    if (!profit && buy && sell) profit = round2(((sell - buy) / buy) * 100);
+
+    const finalStockItem = {
+      ...newStock,
+      buyPrice: `${currency}${buy}`,
+      sellPrice: `${currency}${sell}`,
+      profitPerc: `${profit}%`
+    };
+
     setSaving(true);
-    const ok = editingIndex !== null
-      ? await updateStock(stock[editingIndex].dbId, form)
-      : await addStock(form);
+    const ok =
+      editingIndex !== null
+        ? await updateStock(stock[editingIndex].dbId, finalStockItem)
+        : await addStock(finalStockItem);
     setSaving(false);
-    if (ok) { setEditingIndex(null); setForm(blankStock()); }
+
+    if (ok) {
+      setEditingIndex(null);
+      setNewStock({ ...emptyStock, profitPerc: defaultProfit });
+    }
   };
-  const edit = (index) => { setEditingIndex(index); setForm({ ...stock[index] }); };
-  const remove = async (index) => {
-    if (window.confirm(`Delete stock item "${stock[index].name}"?`)) await deleteStock(stock[index].dbId);
+
+  const handleEditClick = (index) => {
+    setNewStock(stock[index]);
+    setEditingIndex(index);
   };
-  const visible = stock.filter((item) =>
-    [item.name, item.id, item.supplier, item.location]
-      .some((value) => String(value || '').toLowerCase().includes(search.toLowerCase()))
+
+  const handleDeleteClick = async (index) => {
+    const target = stock[index];
+    if (!window.confirm(`Delete "${target.name}" from stock?`)) return;
+
+    const ok = await deleteStock(target.dbId);
+    if (ok && editingIndex === index) {
+      setEditingIndex(null);
+      setNewStock({ ...emptyStock, profitPerc: defaultProfit });
+    }
+  };
+
+  // derived
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredStock = stock.filter((item) =>
+    [item.name, item.id, item.supplier, item.location, item.buyPrice, item.sellPrice, item.profitPerc, item.receiveDate, item.inStock, item.qty]
+      .some((value) => String(value ?? '').toLowerCase().includes(normalizedSearch))
   );
+  const supplierOptions = [...new Set(stock.map((item) => item.supplier).filter(Boolean))];
+  const locationOptions = [...new Set(stock.map((item) => item.location).filter(Boolean))];
 
   return (
     <div className="frame">
-      <h2>Stock Count</h2>
-      {error && <p className="error-text">{error}</p>}
-      <form className="stock-insert-form" onSubmit={submit}>
+      <h2>Stock Management</h2>
+      <p className="subtitle">Edit and Manage your stock here</p>
+
+      {error && <p role="alert" className="form-error">{error}</p>}
+
+      <form className="stock-insert-form" onSubmit={handleStockSubmit}>
+        <h3>{editingIndex !== null ? '✏ Edit Stock' : '➕ Add New Stock'}</h3>
         <div className="form-grid">
-          <input name="name" value={form.name} onChange={change} placeholder="Product Name" required />
-          <input name="id" value={form.id} onChange={change} placeholder="Product ID" />
-          <input name="supplier" value={form.supplier} onChange={change} placeholder="Supplier" />
-          <input name="location" value={form.location} onChange={change} placeholder="Location" />
-          <input name="buyPrice" value={form.buyPrice} onChange={change} placeholder="Buy Price" />
-          <input name="sellPrice" value={form.sellPrice} onChange={change} placeholder="Sell Price" />
-          <input name="profitPerc" value={form.profitPerc} onChange={change} placeholder="Profit %" />
-          <input name="receiveDate" type="date" value={form.receiveDate} onChange={change} />
-          <input name="qty" type="number" value={form.qty} onChange={change} placeholder="Quantity" />
-          <input name="inStock" value={form.inStock} onChange={change} placeholder="In Stock" />
+          <input type="text" name="name" placeholder="Product Name" value={newStock.name} onChange={handleInputChange} required />
+          <input type="text" name="id" placeholder="Product ID" value={newStock.id} onChange={handleInputChange} required />
+          <input type="text" name="supplier" list="stock-suppliers" placeholder="Product Supplier" value={newStock.supplier} onChange={handleInputChange} required />
+          <datalist id="stock-suppliers">
+            {supplierOptions.map((supplier) => <option key={supplier} value={supplier} />)}
+          </datalist>
+          <input type="text" name="location" list="stock-locations" placeholder="Product location" value={newStock.location} onChange={handleInputChange} />
+          <datalist id="stock-locations">
+            {locationOptions.map((location) => <option key={location} value={location} />)}
+          </datalist>
+          <input type="text" name="buyPrice" placeholder="Buy Price (e.g. 500)" value={newStock.buyPrice} onChange={handleInputChange} required />
+          <input type="text" name="sellPrice" placeholder="Sell Price (Optional)" value={newStock.sellPrice} onChange={handleInputChange} />
+          <input type="text" name="profitPerc" placeholder="Profit % (e.g. 30)" value={newStock.profitPerc} onChange={handleInputChange} />
+          <input type="text" name="receiveDate" placeholder="Received Date" value={newStock.receiveDate} onChange={handleInputChange} required />
+          <select name="inStock" value={newStock.inStock} onChange={handleInputChange} required>
+            <option value="" disabled>In Stock</option>
+            <option value="✔">✔</option>
+            <option value="❌">❌</option>
+          </select>
+          <input type="text" name="qty" placeholder="Item Qty" value={newStock.qty} onChange={handleInputChange} required />
         </div>
-        <button className="primary-btn" type="submit" disabled={saving}>{saving ? 'Saving...' : editingIndex !== null ? 'Update Stock' : 'Add Stock'}</button>
+        <div className="form-action-btn">
+          <button type="submit" className="primary-btn add-row-btn" disabled={saving}>
+            {saving ? 'Saving...' : editingIndex !== null ? 'Save Changes' : '+ Insert Stock Row'}
+          </button>
+          {editingIndex !== null && (
+            <button
+              type="button"
+              className="cancel-btn"
+              onClick={() => {
+                setEditingIndex(null);
+                setNewStock({ ...emptyStock, profitPerc: defaultProfit });
+              }}
+            >
+              cancel
+            </button>
+          )}
+        </div>
       </form>
-      <input className="table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search stock" />
-      <div className="table-container">
+
+      <input
+        className="table-search"
+        type="search"
+        aria-label="Search stock items"
+        placeholder="Search stock by name, ID, supplier, location..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+      />
+      <div className="table-container wide-table">
         <table className="data-table">
-          <thead><tr><th>Name</th><th>ID</th><th>Supplier</th><th>Buy</th><th>Sell</th><th>Qty</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Product ID</th>
+              <th>Supplier</th>
+              <th>Location</th>
+              <th>Buy Price</th>
+              <th>Sell Price</th>
+              <th>Profit %</th>
+              <th>Receive Date</th>
+              <th>In-Stock</th>
+              <th>Qty</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody>
-            {loading ? <tr><td className="empty-table" colSpan="7">Loading...</td></tr> :
-              visible.map((item) => {
+            {loading ? (
+              <tr>
+                <td colSpan="11" className="empty-table">Loading...</td>
+              </tr>
+            ) : filteredStock.length === 0 ? (
+              <tr>
+                <td colSpan="11" className="empty-table">
+                  {stock.length === 0 ? 'No items added yet.' : 'No stock items match your search.'}
+                </td>
+              </tr>
+            ) : (
+              filteredStock.map((item) => {
                 const index = stock.indexOf(item);
                 return (
                   <tr key={item.dbId || index}>
-                    <td>{item.name}</td><td>{item.id}</td><td>{item.supplier}</td><td>{item.buyPrice}</td><td>{item.sellPrice}</td><td>{item.qty}</td>
-                    <td><button className="action-btn" type="button" onClick={() => edit(index)}>Edit</button><button className="action-btn delete" type="button" onClick={() => remove(index)}>Delete</button></td>
+                    <td><strong>{item.name}</strong></td>
+                    <td>{item.id}</td>
+                    <td>{item.supplier}</td>
+                    <td>{item.location}</td>
+                    <td>{formatMoney(currency, toNum(item.buyPrice))}</td>
+                    <td>{formatMoney(currency, toNum(item.sellPrice))}</td>
+                    <td>{item.profitPerc}</td>
+                    <td>{item.receiveDate}</td>
+                    <td>{item.inStock}</td>
+                    <td>{item.qty}</td>
+                    <td>
+                      <button className="action-btn" onClick={() => handleEditClick(index)}>Edit</button>
+                      <button className="action-btn" onClick={() => handleDeleteClick(index)}>Delete</button>
+                    </td>
                   </tr>
                 );
-              })}
+              })
+            )}
           </tbody>
         </table>
       </div>

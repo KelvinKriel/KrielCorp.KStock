@@ -10,15 +10,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: #1e293b;
+  background-color: var(--navy-800);
   padding: 10px 16px;
   border-radius: 10px;
-  border: 1px solid #334155;
+  border: 1px solid var(--navy-700);
 }
 
 .badge-label {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -63,15 +63,15 @@
 }
 
 .account-insert-form {
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: var(--navy-800);
+  border: 1px solid var(--navy-700);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
 .account-insert-form h3 {
-  color: #f8fafc;
+  color: var(--text);
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 18px;
@@ -91,22 +91,22 @@
   width: 100%;
   min-height: 42px;
   padding: 10px 12px;
-  background-color: #0f172a;
-  border: 1px solid #334155;
+  background-color: var(--navy-950);
+  border: 1px solid var(--navy-700);
   border-radius: 8px;
-  color: #f8fafc;
+  color: var(--text);
   font-size: 14px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .account-form-grid input::placeholder {
-  color: #64748b;
+  color: var(--text-dim);
 }
 
 .account-form-grid input:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 3px rgba(184, 121, 62, 0.2);
 }
 
 .account-form-grid input:disabled {
@@ -132,11 +132,11 @@
 }
 
 .save-account-btn {
-  background-color: #3b82f6;
+  background-color: var(--bronze);
 }
 
 .save-account-btn:hover:not(:disabled) {
-  background-color: #2563eb;
+  background-color: var(--bronze-dark);
 }
 
 .save-account-btn:active,
@@ -155,7 +155,7 @@
 
 .pay-now-btn {
   background-color: #eab308;
-  color: #0f172a;
+  color: var(--navy-950);
   border: none;
   border-radius: 8px;
   padding: 12px 24px;
@@ -171,8 +171,8 @@
 
 /* Payment Warning Modal */
 .payment-modal {
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: var(--navy-800);
+  border: 1px solid var(--navy-700);
   border-radius: 14px;
   padding: 28px;
   width: 100%;
@@ -183,13 +183,13 @@
 .payment-modal-header h3 {
   font-size: 20px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text);
   margin-bottom: 16px;
 }
 
 .payment-modal-body p {
   font-size: 14px;
-  color: #cbd5e1;
+  color: var(--text-muted);
   line-height: 1.5;
   margin-bottom: 16px;
 }
@@ -229,16 +229,16 @@
   min-height: 42px;
   padding: 10px 16px;
   background-color: transparent;
-  border: 1px solid #475569;
+  border: 1px solid var(--navy-600);
   border-radius: 8px;
-  color: #cbd5e1;
+  color: var(--text-muted);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .payment-modal-actions .secondary-btn:hover {
-  background-color: #334155;
+  background-color: var(--navy-700);
 }
 
 @media (max-width: 720px) {

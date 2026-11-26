@@ -4,14 +4,14 @@
   gap: 6px;
   padding: 4px;
   margin-bottom: 20px;
-  background-color: #1e293b;
-  border: 1px solid #334155;
+  background-color: var(--navy-800);
+  border: 1px solid var(--navy-700);
   border-radius: 10px;
 }
 
 .invp-tab {
   background: transparent;
-  color: #94a3b8;
+  color: var(--text-muted);
   border: none;
   border-radius: 8px;
   padding: 9px 16px;
@@ -21,10 +21,10 @@
 }
 
 .invp-tab:hover {
-  color: #f8fafc;
+  color: var(--text);
 }
 
 .invp-tab.active {
-  background-color: #3b82f6;
+  background-color: var(--bronze);
   color: #ffffff;
 }

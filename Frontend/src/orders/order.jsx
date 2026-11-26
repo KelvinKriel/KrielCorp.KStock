@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useOrders } from './useOrders.js';
-import { useAppSettings, formatMoney } from '../settings/settingsContext';
+import { useAppSettings, formatMoney } from '../settings/settingsContext.jsx';
 import './order.css';
 
 const today = () => new Date().toISOString().slice(0, 10);
