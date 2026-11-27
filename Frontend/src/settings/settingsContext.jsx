@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 export const DEFAULT_APP_SETTINGS = {
   currency: 'R',
   profitmargin: '',
-  stock_threshold: ''
+  stock_threshold: '0'
 };
 
 // KStock.jsx fills this with everything useSettings() returns,

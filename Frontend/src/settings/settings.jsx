@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppSettings } from './settingsContext';
 import './settings.css';
 
-const defaultForm = { currency: 'R', profitmargin: '', stockThreshold: '' };
+const defaultForm = { currency: 'R', profitmargin: '', stockThreshold: '0' };
 
 // The settings themselves are loaded once by useSettings() in KStock.jsx
 // and shared with every screen, so the currency changes everywhere at once.
@@ -20,7 +20,7 @@ function Settings() {
     setForm({
       currency: settings.currency || 'R',
       profitmargin: settings.profitmargin || '',
-      stockThreshold: settings.stock_threshold || ''
+      stockThreshold: settings.stock_threshold || '0'
     });
   }, [settings]);
 
@@ -65,7 +65,7 @@ function Settings() {
     setFileError('');
     try {
       const [fileHandle] = await window.showOpenFilePicker({
-        types: [{ description: 'KrielStock export', accept: { 'application/json': ['.json'] } }],
+        types: [{ description: 'KStock export', accept: { 'application/json': ['.json'] } }],
         excludeAcceptAllOption: true,
         multiple: false
       });

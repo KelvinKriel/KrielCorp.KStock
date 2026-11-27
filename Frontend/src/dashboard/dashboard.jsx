@@ -102,7 +102,7 @@ function Dashboard() {
 
   // ---- low stock (uses the Stock Threshold from Settings)
   const thresholdText = String(settings.stock_threshold ?? '').trim();
-  const hasThreshold = thresholdText !== '';
+  const hasThreshold = thresholdText !== '0';
   const lowStock = useMemo(() => {
     if (!hasThreshold) return [];
     const limit = toNum(thresholdText);
