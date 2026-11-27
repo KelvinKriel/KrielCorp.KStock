@@ -165,18 +165,6 @@
   box-shadow: 0 0 0 3px rgba(184, 121, 62, 0.2);
 }
 
-/* Email Interactive Link in Table */
-.email-link {
-  color: var(--bronze-light);
-  cursor: pointer;
-  text-decoration: underline;
-  transition: color 0.2s ease;
-}
-
-.email-link:hover {
-  color: var(--bronze-light);
-}
-
 /* Status Badges */
 .badge {
   display: inline-block;

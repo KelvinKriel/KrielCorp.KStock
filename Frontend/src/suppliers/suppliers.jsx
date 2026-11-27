@@ -46,11 +46,27 @@ function Suppliers() {
   }, [loading]);
 
   // handlers
+  const formatPhoneNumber = (value) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length === 0) return '';
+
+    let formatted = '+27';
+    const remaining = digits.startsWith('27') ? digits.slice(2) : digits;
+
+    if (remaining.length > 0) formatted += ' ' + remaining.slice(0, 2);
+    if (remaining.length > 2) formatted += ' ' + remaining.slice(2, 5);
+    if (remaining.length > 5) formatted += ' ' + remaining.slice(5, 9);
+    return formatted;
+  };
+  
   const handleSupplierInput = (e) => {
     const { name, value } = e.target;
     setNewSupplier((current) => ({ ...current, [name]: value }));
+    if (name === 'phone') {
+      setNewSupplier({ ...newSupplier, phone: formatPhoneNumber(value) });
+    }
   };
-
+  
   const handleSupplierSubmit = async (e) => {
     e.preventDefault();
     setNotice('');
@@ -189,6 +205,7 @@ function Suppliers() {
                 <th>Type</th>
                 <th>Email</th>
                 <th>Phone</th>
+                <th>Address</th>
                 <th>Contact</th>
                 <th>Terms</th>
                 <th>Status</th>
@@ -197,10 +214,10 @@ function Suppliers() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="9" className="ord-empty">Loading...</td></tr>
+                <tr><td colSpan="10" className="ord-empty">Loading...</td></tr>
               ) : filteredSuppliers.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="ord-empty">
+                  <td colSpan="10" className="ord-empty">
                     {suppliers.length === 0 ? 'No suppliers saved yet. Use the form above to add one.' : 'No suppliers match your search.'}
                   </td>
                 </tr>
@@ -210,8 +227,9 @@ function Suppliers() {
                     <td><strong>{s.supplier_name}</strong></td>
                     <td>{s.supplier_id}</td>
                     <td><span className={`ord-badge ${slug(s.supplier_type)}`}>{s.supplier_type}</span></td>
-                    <td>{s.supplier_email || '—'}</td>
+                    <td>{s.supplier_email && <a href={`mailto:${s.supplier_email}`}>{s.supplier_email}</a>}</td>
                     <td>{s.phone || '—'}</td>
+                    <td>{s.address}</td>
                     <td>{s.contact_person || '—'}</td>
                     <td>{s.payment_terms || '—'}</td>
                     <td><span className={`ord-badge ${slug(s.status)}`}>{s.status}</span></td>

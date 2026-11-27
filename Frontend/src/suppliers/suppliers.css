@@ -240,23 +240,25 @@
 
 /* Row buttons */
 .sinv-btn {
-  background-color: var(--navy-950);
+  background-color: var(--navy-700);
   color: var(--text);
-  border: 1px solid var(--navy-700);
+  border: none;
   border-radius: 6px;
-  padding: 5px 10px;
-  margin-right: 6px;
+  padding: 6px 12px;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  margin-right: 6px;
+  transition: background-color 0.2s ease;
 }
 
 .sinv-btn:hover {
-  border-color: var(--navy-600);
+  background-color: var(--navy-600);
 }
 
 .sinv-btn.delete {
-  color: #fca5a5;
-}
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;}
 
 /* ---- Supplier invoices additions ---- */
 .sinv-field {
@@ -300,3 +302,51 @@
 .sinv-badge.unpaid { background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 .sinv-badge.paid { background-color: rgba(16, 185, 129, 0.2); color: #34d399; }
 .sinv-badge.overdue { background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+.ord-window .ord-form input[type='email'] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--navy-700);
+  border-radius: 8px;
+  background-color: var(--navy-950);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ord-window .ord-form input[type='email']::placeholder {
+  color: var(--text-dim);
+}
+
+.ord-window .ord-form input[type='email']:focus {
+  border-color: var(--bronze);
+  outline: none;
+}
+
+.ord-window .ord-btn {
+  margin-right: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background-color: var(--navy-700);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ord-window .ord-btn:hover {
+  background-color: var(--navy-600);
+}
+
+.ord-window .ord-btn.delete {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.ord-window .ord-btn.delete:hover {
+  background-color: rgba(239, 68, 68, 0.3);
+  color: #f87171;
+}

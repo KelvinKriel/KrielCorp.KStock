@@ -536,7 +536,7 @@ function Invoices() {
             </table>
 
             <div className="pdf-total-section">
-              <h3>Total Due: {formatCurrency(selectedInvoice.total_amount || getNumericTotal(selectedInvoice.items || []))}</h3>
+              <h3>Total Due: {formatCurrency(getNumericTotal(selectedInvoice.items || []))}</h3>
             </div>
 
             <div className="pdf-actions">

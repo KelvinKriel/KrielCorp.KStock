@@ -90,11 +90,6 @@ function Clients({ setActiveTab, setDraftRecipient }) {
     }
   };
 
-  const handleEmailClick = (email) => {
-    setDraftRecipient(email);
-    setActiveTab('email');
-  };
-
   // derived
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredClients = clients.filter((client) =>
@@ -192,11 +187,7 @@ function Clients({ setActiveTab, setDraftRecipient }) {
                     <td>{client.companyId}</td>
                     <td>{client.phone}</td>
                     <td>
-                      {client.email && (
-                        <span className="email-link" onClick={() => handleEmailClick(client.email)} title="Click to draft email">
-                          {client.email} ✉️
-                        </span>
-                      )}
+                      {client.email && <a href={`mailto:${client.email}`}>{client.email}</a>}
                     </td>
                     <td><span className={`badge ${(client.status || 'active').toLowerCase()}`}>{client.status}</span></td>
                     <td>{client.budget ? formatMoney(settings.currency, client.budget) : ''}</td>

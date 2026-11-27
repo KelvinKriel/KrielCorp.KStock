@@ -275,7 +275,7 @@ function Returns() {
   const totalRefunded = useMemo(
     () =>
       returns
-        .filter((r) => String(r.status).toLowerCase() === 'refunded')
+        .filter((r) => String(r.status).toLowerCase() === 'approved')
         .reduce((sum, r) => sum + (Number(r.refund_amount) || 0), 0),
     [returns]
   );
