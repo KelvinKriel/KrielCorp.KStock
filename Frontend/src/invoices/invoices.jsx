@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useInvoices } from './useInvoices.js';
 import { useClients } from '../clients/useClients.js';
 import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './invoices.css';
+import './clientPicker.css';
 
 const emptyInvoice = {
   invoiceId: '',
@@ -52,40 +53,26 @@ function Invoices() {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingInvoiceId, setEditingInvoiceId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [clientPickerOpen, setClientPickerOpen] = useState(false);
+  const [clientSearch, setClientSearch] = useState('');
+  const pickerRef = useRef(null);
+
+  // close the client drop-down when clicking anywhere outside it
+  useEffect(() => {
+    if (!clientPickerOpen) return;
+    const onClickOutside = (e) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target)) setClientPickerOpen(false);
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [clientPickerOpen]);
 
   const formatCurrency = (amount) => formatMoney(settings.currency, amount);
 
   // handlers
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    const normalizedValue = value.trim().toLowerCase();
     setNotice('');
-
-    if (name === 'clientName' || name === 'clientId') {
-      const matchedClient = clients.find((client) => {
-        const clientValue = name === 'clientName' ? client.name : client.clientId;
-        return String(clientValue || '').trim().toLowerCase() === normalizedValue;
-      });
-
-      if (matchedClient) {
-        const companyName = matchedClient.company || '';
-        const companyId = matchedClient.companyId || findCompanyId(companyName, invoices, clients);
-        setNewInvoice((current) => ({
-          ...current,
-          clientName: matchedClient.name,
-          clientId: matchedClient.clientId,
-          companyName,
-          companyId
-        }));
-      } else {
-        setNewInvoice((current) => ({
-          ...current,
-          [name]: value,
-          [name === 'clientName' ? 'clientId' : 'clientName']: ''
-        }));
-      }
-      return;
-    }
 
     if (name === 'companyName') {
       setNewInvoice((current) => {
@@ -103,8 +90,28 @@ function Invoices() {
     ...clients.map((client) => client.company),
     ...invoices.map((invoice) => invoice.company_name)
   ].filter(Boolean))];
-  const clientNameOptions = [...new Set(clients.map((client) => client.name).filter(Boolean))];
-  const clientIdOptions = [...new Set(clients.map((client) => client.clientId).filter(Boolean))];
+
+  // clients shown in the drop-down, narrowed by the small search box
+  const clientKey = clientSearch.trim().toLowerCase();
+  const clientMatches = clients.filter((client) =>
+    [client.name, client.clientId, client.company].some((v) => String(v ?? '').toLowerCase().includes(clientKey))
+  );
+
+  // picking a client fills in the client and company boxes
+  const handleSelectClient = (client) => {
+    const companyName = client.company || '';
+    const companyId = client.companyId || findCompanyId(companyName, invoices, clients);
+    setNewInvoice((current) => ({
+      ...current,
+      clientName: client.name,
+      clientId: client.clientId,
+      companyName,
+      companyId
+    }));
+    setClientPickerOpen(false);
+    setClientSearch('');
+    setNotice('');
+  };
 
   const getNumericTotal = (itemsArray) =>
     itemsArray.reduce((sum, item) => sum + Number(item.price || 0) * getItemQuantity(item), 0);
@@ -292,14 +299,59 @@ function Invoices() {
             {companyOptions.map((company) => <option key={company} value={company} />)}
           </datalist>
           <input type="text" name="companyId" placeholder="Company ID" value={newInvoice.companyId} onChange={handleInputChange} required />
-          <input type="text" name="clientName" list="invoice-client-names" placeholder="Client Name" value={newInvoice.clientName} onChange={handleInputChange} required />
-          <datalist id="invoice-client-names">
-            {clientNameOptions.map((name) => <option key={name} value={name} />)}
-          </datalist>
-          <input type="text" name="clientId" list="invoice-client-ids" placeholder="Client ID" value={newInvoice.clientId} onChange={handleInputChange} required />
-          <datalist id="invoice-client-ids">
-            {clientIdOptions.map((id) => <option key={id} value={id} />)}
-          </datalist>
+          <div
+            className="cp-wrap"
+            ref={pickerRef}
+            onKeyDown={(e) => { if (e.key === 'Escape') setClientPickerOpen(false); }}
+          >
+            <button
+              type="button"
+              className={newInvoice.clientName ? 'cp-toggle has-value' : 'cp-toggle'}
+              onClick={() => setClientPickerOpen((open) => !open)}
+              aria-haspopup="listbox"
+              aria-expanded={clientPickerOpen}
+            >
+              <span>
+                {newInvoice.clientName
+                  ? `${newInvoice.clientName}${newInvoice.clientId ? ` (${newInvoice.clientId})` : ''}`
+                  : 'Select a client...'}
+              </span>
+              <span className="cp-caret">▾</span>
+            </button>
+
+            {clientPickerOpen && (
+              <div className="cp-panel">
+                <input
+                  type="search"
+                  className="cp-search"
+                  aria-label="Search clients"
+                  placeholder="Search clients..."
+                  value={clientSearch}
+                  onChange={(e) => setClientSearch(e.target.value)}
+                  autoFocus
+                />
+                <ul className="cp-list" role="listbox">
+                  {clientMatches.length === 0 ? (
+                    <li className="cp-empty">
+                      {clients.length === 0 ? 'No clients yet. Add one in the Clients tab.' : 'No clients match your search.'}
+                    </li>
+                  ) : (
+                    clientMatches.map((client) => (
+                      <li key={client.dbId || client.clientId}>
+                        <button type="button" className="cp-option" onClick={() => handleSelectClient(client)}>
+                          <strong>{client.name}</strong>
+                          <small>
+                            ID: {client.clientId}
+                            {client.company ? ` · ${client.company}` : ''}
+                          </small>
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </div>
+            )}
+          </div>
           <input
             type={newInvoice.invoiceDate ? 'date' : 'text'}
             name="invoiceDate"

@@ -161,22 +161,31 @@
 }
 
 .ord-table-wrap {
-  overflow-x: auto;
+  width: 100%;
+  max-height: 65vh;
+  overflow: auto;
+  overscroll-behavior: contain;
   background-color: var(--navy-800);
   border: 1px solid var(--navy-700);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .ord-table {
   width: 100%;
+  min-width: 1100px;
   border-collapse: collapse;
-  font-size: 13px;
+  text-align: left;
+  font-size: 14px;
   color: var(--text);
 }
 
 .ord-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   text-align: left;
-  padding: 12px;
+  padding: 14px 16px;
+  background-color: var(--navy-950);
   color: var(--text-muted);
   font-weight: 600;
   white-space: nowrap;
@@ -184,13 +193,19 @@
 }
 
 .ord-table td {
-  padding: 12px;
-  border-bottom: 1px solid #263449;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--navy-700);
+  color: var(--text);
   vertical-align: top;
+  white-space: nowrap;
 }
 
 .ord-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+.ord-table tbody tr:hover {
+  background-color: rgba(184, 121, 62, 0.05);
 }
 
 .ord-sub {
@@ -240,22 +255,30 @@
 
 /* Row buttons */
 .ord-btn {
-  background-color: var(--navy-950);
+  background-color: var(--navy-700);
   color: var(--text);
-  border: 1px solid var(--navy-700);
+  border: none;
   border-radius: 6px;
-  padding: 5px 10px;
+  padding: 6px 12px;
   margin-right: 6px;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .ord-btn:hover {
-  border-color: var(--navy-600);
+  background-color: var(--navy-600);
 }
 
 .ord-btn.delete {
+  background-color: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
+}
+
+.ord-btn.delete:hover {
+  background-color: rgba(239, 68, 68, 0.3);
+  color: #f87171;
 }
 
 /* ---- Orders / Suppliers additions ---- */
@@ -377,6 +400,12 @@ a.ord-btn {
 
 .ord-inline {
   margin-left: 6px;
+}
+
+@media (max-width: 640px) {
+  .ord-table-wrap {
+    max-height: 60vh;
+  }
 }
 
 /* extra badges */
