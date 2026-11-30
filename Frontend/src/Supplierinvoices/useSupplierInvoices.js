@@ -12,6 +12,14 @@ const todayISO = () => {
 };
 const safeName = (name) => String(name).replace(/[^\w.\-]+/g, "_");
 
+// qty x unit price of one item, rounded to cents
+export const lineTotal = (item) =>
+  Math.round((Number(item?.qty) || 0) * (Number(item?.unit_cost) || 0) * 100) / 100;
+
+// the invoice total = the sum of every item's line total
+export const itemsTotalOf = (items) =>
+  Array.isArray(items) ? Math.round(items.reduce((sum, it) => sum + lineTotal(it), 0) * 100) / 100 : 0;
+
 export function useSupplierInvoices() {
   const { user } = useAuth();
   const [invoices, setInvoices] = useState([]);
@@ -27,8 +35,8 @@ export function useSupplierInvoices() {
     const load = async () => {
       const [invRes, supRes, ordRes] = await Promise.all([
         supabase.from(TABLE).select("*").order("created_at", { ascending: true }),
-        supabase.from("suppliers").select("supplier_id, supplier_name, status"),
-        supabase.from("orders").select("order_id, supplier_id, total")
+        supabase.from("suppliers").select("supplier_id, supplier_name, status, supplier_email, phone, address, payment_terms"),
+        supabase.from("orders").select("order_id, supplier_id, total, items")
       ]);
       if (!active) return;
 
@@ -69,7 +77,10 @@ export function useSupplierInvoices() {
         file_name = file.name;
       }
 
-      const row = { ...payload, file_path, file_name };
+      // the total is always worked out here from the items, never trusted from the form
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      const total = items.length > 0 ? itemsTotalOf(items) : Number(payload.total) || 0;
+      const row = { ...payload, items, total, file_path, file_name };
       const query = editingId
         ? supabase.from(TABLE).update(row).eq("id", editingId)
         : supabase.from(TABLE).insert([row]);
