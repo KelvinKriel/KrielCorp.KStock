@@ -10,9 +10,9 @@ import InvoicePage from '../InvoicePage/InvoicePage';
 import Suppliers from '../suppliers/suppliers';
 import { AppSettingsContext } from '../settings/settingsContext';
 import { useKStock } from './useKStock.js';
+import logoImg from '../AppImages/KrielCorpLogo.jpeg';
 import './KStock.css';
 
-const logoImage = `${import.meta.env.BASE_URL}KrielCorpLogo.jpeg`;
 
 // The main window: sidebar on the left, the open tab on the right.
 // Each tab loads its own data with its own use...js hook.
@@ -40,7 +40,7 @@ function KStock() {
         <aside className="sidebar">
           <div className="sidebar-header">
             <div className="logo-placeholder">
-              <img src={logoImage} alt="" className="logo-img" />
+              <img src={logoImg} alt="" className="logo-img" />
             </div>
             <div className="user-info">
               <span className="user-name">{account?.name || user?.user_metadata?.name || 'User'}</span>
