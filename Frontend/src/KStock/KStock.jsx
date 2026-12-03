@@ -12,7 +12,7 @@ import { AppSettingsContext } from '../settings/settingsContext';
 import { useKStock } from './useKStock.js';
 import './KStock.css';
 
-const logoImage = `${import.meta.env.BASE_URL}StockAppLogo.jpg`;
+const logoImage = `${import.meta.env.BASE_URL}KrielCorpLogo.jpeg`;
 
 // The main window: sidebar on the left, the open tab on the right.
 // Each tab loads its own data with its own use...js hook.
