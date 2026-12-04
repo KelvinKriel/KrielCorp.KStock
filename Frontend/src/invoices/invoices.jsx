@@ -32,8 +32,12 @@ const findCompanyId = (companyName, invoices, clients = []) => {
   );
   return invoice?.company_id == null ? '' : String(invoice.company_id).trim();
 };
-
-const getItemQuantity = (item) => Math.max(1, parseInt(item.item_qty, 10) || 1);
+const parseQty = (value) => {
+  const n = parseFloat(String(value).replace(',', '.'));
+  return n > 0 ? Math.round(n * 1000) / 1000 : 1; // round to 3 decimal places, minimum 1
+}
+const getItemQuantity = (item) => parseQty(item.item_qty);
+const lineAmount = (item) => Math.round(Number(item.price || 0) * getItemQuantity(item) * 100) / 100;
 
 function Invoices() {
   const { invoices, stockList, error, saveInvoice, deleteInvoice } = useInvoices({ withStock: true });
@@ -114,7 +118,7 @@ function Invoices() {
   };
 
   const getNumericTotal = (itemsArray) =>
-    itemsArray.reduce((sum, item) => sum + Number(item.price || 0) * getItemQuantity(item), 0);
+    Math.round(itemsArray.reduce((sum, item) => sum + lineAmount(item), 0) * 100) / 100;
 
   const calculateTotal = (itemsArray) => formatCurrency(getNumericTotal(itemsArray));
 
@@ -140,7 +144,7 @@ function Invoices() {
       productId: matchedStock.productId,
       productName: matchedStock.productName,
       price: matchedStock.price,
-      item_qty: Math.max(1, parseInt(currentItemQty, 10) || 1),
+      item_qty: parseQty(currentItemQty),
       details: currentOptionalDetails || 'Standard stock item'
     };
     setNewInvoice((current) => ({ ...current, items: [...current.items, newItem] }));
@@ -163,7 +167,7 @@ function Invoices() {
       productId: customInputs.id,
       productName: customInputs.name,
       price: parseFloat(customInputs.price) || 0.0,
-      item_qty: Math.max(1, parseInt(currentItemQty, 10) || 1),
+      item_qty: parseQty(currentItemQty),
       details: customInputs.details || currentOptionalDetails || 'Custom / Out-of-stock item'
     };
 
@@ -399,8 +403,8 @@ function Invoices() {
             </select>
             <input
               type="number"
-              min="1"
-              step="1"
+              min="0.001"
+              step="any"
               aria-label="Item quantity"
               placeholder="Qty"
               value={currentItemQty}
@@ -424,7 +428,7 @@ function Invoices() {
                 <li key={idx}>
                   <span>
                     <strong>{it.productName}</strong> ({it.productId}) — Qty: {getItemQuantity(it)}
-                    {' × '}{formatCurrency(it.price)} = {formatCurrency(Number(it.price || 0) * getItemQuantity(it))}
+                    {' × '}{formatCurrency(it.price)} = {formatCurrency(lineAmount(it))}
                     {' | '}<em>{it.details}</em>
                   </span>
                   <button type="button" className="remove-item-btn" onClick={() => handleRemoveItem(idx)}>❌</button>
@@ -512,7 +516,7 @@ function Invoices() {
               <input type="text" placeholder="Enter Product ID" value={customInputs.id} onChange={(e) => setCustomInputs({ ...customInputs, id: e.target.value })} required />
               <input type="text" placeholder="Enter Product Name" value={customInputs.name} onChange={(e) => setCustomInputs({ ...customInputs, name: e.target.value })} required />
               <input type="text" placeholder="Enter Product Price" value={customInputs.price} onChange={(e) => setCustomInputs({ ...customInputs, price: e.target.value })} required />
-              <input type="number" min="1" step="1" placeholder="Item Quantity" value={currentItemQty} onChange={(e) => setCurrentItemQty(e.target.value)} required />
+              <input type="number" min="0.001" step="any" placeholder="Item Quantity" value={currentItemQty} onChange={(e) => setCurrentItemQty(e.target.value)} required />
               <input type="text" placeholder="Enter Product Details" value={customInputs.details} onChange={(e) => setCustomInputs({ ...customInputs, details: e.target.value })} />
             </div>
 
@@ -581,7 +585,7 @@ function Invoices() {
                     <td>{item.details}</td>
                     <td>{getItemQuantity(item)}</td>
                     <td>{formatCurrency(item.price)}</td>
-                    <td>{formatCurrency(Number(item.price || 0) * getItemQuantity(item))}</td>
+                    <td>{formatCurrency(lineAmount(item))}</td>
                   </tr>
                 ))}
               </tbody>

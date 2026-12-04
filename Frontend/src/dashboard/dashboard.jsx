@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 import { useDashboard } from './useDashboard.js';
 import { formatMoney, useAppSettings } from '../settings/settingsContext';
 import './dashboard.css';
@@ -23,6 +23,14 @@ const invoiceTotal = (inv) => {
 };
 
 const isPaid = (inv) => String(inv.status || 'Pending').trim().toLowerCase() === 'paid';
+
+// An order counts as an expense once it is placed. Drafts (not sent yet) and cancelled orders do not.
+// Change this list if you want a different rule.
+const NOT_EXPENSE_STATUSES = ['draft', 'cancelled'];
+const isExpense = (order) => !NOT_EXPENSE_STATUSES.includes(String(order.status || '').trim().toLowerCase());
+
+// 'YYYY-MM' for an order (the order date)
+const orderMonth = (order) => String(order.order_date || '').slice(0, 7);
 
 // 'YYYY-MM' for an invoice (invoice date, or the day it was saved)
 const invoiceMonth = (inv) => String(inv.invoice_date || inv.created_at || '').slice(0, 7);
@@ -60,7 +68,7 @@ const invoicesForClient = (client, invoices) =>
 
 // ---------------------------------------------------------------- component
 function Dashboard() {
-  const { clients, invoices, stock, loading: loadingExtras, error } = useDashboard();
+  const { clients, invoices, stock, orders, loading: loadingExtras, error } = useDashboard();
   const { settings } = useAppSettings();
 
   const money = (n) => formatMoney(settings.currency, n);
@@ -82,6 +90,34 @@ function Dashboard() {
   const thisMonth = monthly[monthly.length - 1];
   const hasInvoices = monthly.some((m) => m.sales > 0);
   const outstanding = invoices.filter((inv) => !isPaid(inv)).reduce((sum, inv) => sum + invoiceTotal(inv), 0);
+
+  // ---- expenses: the total of every order placed in the Orders section (last 6 months for the chart)
+  const expenses = useMemo(() => {
+    const months = lastMonths(6).map((m) => ({ key: m.key, name: m.name, expense: 0 }));
+    const byKey = Object.fromEntries(months.map((m) => [m.key, m]));
+    let total = 0;
+    let count = 0;
+    orders.filter(isExpense).forEach((order) => {
+      const amount = Number(order.total) || 0;
+      total += amount;
+      count += 1;
+      const bucket = byKey[orderMonth(order)];
+      if (bucket) bucket.expense += amount;
+    });
+    return { months, total, count, thisMonth: months[months.length - 1].expense };
+  }, [orders]);
+
+  // ---- monthly profit = paid invoices (revenue) minus orders placed (expenses), per month
+  const profit = useMemo(() => {
+    const months = monthly.map((m, i) => ({
+      name: m.name,
+      profit: Math.round((m.revenue - expenses.months[i].expense) * 100) / 100
+    }));
+    return { months, thisMonth: months[months.length - 1].profit };
+  }, [monthly, expenses]);
+
+  // negative amounts show with a minus sign in front: -R 100.00
+  const signedMoney = (n) => `${n < 0 ? '-' : ''}${money(Math.abs(n))}`;
 
   // ---- profit margin (from the stock's buy and sell prices)
   const margin = useMemo(() => {
@@ -191,6 +227,60 @@ function Dashboard() {
               </ResponsiveContainer>
             ) : (
               emptyNote('No invoices yet.')
+            )}
+          </div>
+        </div>
+
+        {/* Expenses (orders placed) */}
+        <div className="widget-card">
+          <h3>Expenses</h3>
+          <span className="stat-value">{money(expenses.total)}</span>
+          <span className="stat-sub">
+            This month: {money(expenses.thisMonth)} · {expenses.count} {expenses.count === 1 ? 'order' : 'orders'} placed
+          </span>
+          <div className="recharts-wrapper">
+            {loadingExtras ? (
+              emptyNote('Loading...')
+            ) : expenses.count > 0 ? (
+              <ResponsiveContainer width="100%" height={110}>
+                <BarChart data={expenses.months}>
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(v) => [money(v), 'Expenses']} cursor={{ fill: 'rgba(0,0,0,0.05)' }} />
+                  <Bar dataKey="expense" fill="#d97706" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              emptyNote('No orders placed yet. Orders you send from the Orders tab show up here.')
+            )}
+          </div>
+        </div>
+
+        {/* Monthly Profit (paid invoices minus orders) */}
+        <div className="widget-card">
+          <h3>Monthly Profit</h3>
+          <span className="stat-value" style={{ color: profit.thisMonth < 0 ? '#dc2626' : undefined }}>
+            {signedMoney(profit.thisMonth)}
+          </span>
+          <span className="stat-sub">
+            This month: {money(thisMonth.revenue)} paid in − {money(expenses.thisMonth)} spent on orders
+          </span>
+          <div className="recharts-wrapper">
+            {loadingExtras ? (
+              emptyNote('Loading...')
+            ) : hasInvoices || expenses.count > 0 ? (
+              <ResponsiveContainer width="100%" height={110}>
+                <BarChart data={profit.months}>
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(v) => [signedMoney(v), 'Profit']} cursor={{ fill: 'rgba(0,0,0,0.05)' }} />
+                  <Bar dataKey="profit" radius={[4, 4, 0, 0]}>
+                    {profit.months.map((m) => (
+                      <Cell key={m.name} fill={m.profit < 0 ? '#dc2626' : '#16a34a'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              emptyNote('Paid invoices and placed orders will show your profit here.')
             )}
           </div>
         </div>
