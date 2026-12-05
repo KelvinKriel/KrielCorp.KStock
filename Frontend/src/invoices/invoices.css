@@ -548,23 +548,87 @@
 }
 
 /* Print Rules for Clean Paper Printouts */
+/* A4 page with no margin. With no page margin the browser has no room for its own header and footer
+   (the name, web address, date and page number), so they disappear. The invoice makes its own margin
+   with padding instead. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
+  html, body {
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
   }
-  .invoice-pdf-document, .invoice-pdf-document * {
-    visibility: visible;
+
+  /* Take everything that is not the invoice out of the page completely. If it only stayed invisible it
+     would still take up room (the wide tables, the sidebar), and the browser would shrink the invoice
+     into a small corner to make it all fit. */
+  body *:not(:has(.invoice-pdf-document)):not(.invoice-pdf-document):not(.invoice-pdf-document *) {
+    display: none !important;
   }
+
+  /* The boxes the invoice sits inside: plain, unrestricted blocks */
+  body :has(.invoice-pdf-document) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* The invoice itself fills the A4 page, with its own margins */
   .invoice-pdf-document {
-    position: absolute;
-    left: 0;
-    top: 0;
+    box-sizing: border-box;
     width: 100%;
+    max-width: none;
     max-height: none;
+    margin: 0;
+    padding: 18mm 16mm;
+    border-radius: 0;
     box-shadow: none;
-    padding: 0;
+    overflow: visible;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
+
+  .pdf-header {
+    margin-bottom: 8mm;
+  }
+
+  .pdf-divider {
+    margin: 6mm 0;
+  }
+
+  .pdf-meta-section {
+    margin-bottom: 10mm;
+  }
+
+  .pdf-line-items {
+    margin-bottom: 10mm;
+  }
+
+  .pdf-line-items tr {
+    break-inside: avoid;
+  }
+
+  .pdf-total-section {
+    margin-bottom: 0;
+  }
+
   .pdf-actions {
-    display: none;
+    display: none !important;
   }
 }
